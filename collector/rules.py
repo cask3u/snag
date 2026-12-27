@@ -1,0 +1,241 @@
+"""Quality rules: what counts as a real deal, a real freebie, and a clean item name."""
+import html
+import re
+from urllib.parse import urlparse
+
+MIN_PERCENT = 40
+
+# Offers that only look like discounts.
+NOT_REAL = re.compile(
+    r"\b(buy\s+(one|two|three|\d+)\b|bogo|b\dg\d|when you (buy|spend|subscribe|sign|order)|with (any )?purchase|"
+    r"w/ purchase|purchase of \$|spend \$\d+|trade[- ]?in|new lines?|with (a )?(new )?(line|plan|contract|activation)|"
+    r"port[- ]?in|installment|subscribe (&|and) save|subscribe to|auto[- ]?ship|free trial|"
+    r"gift card (with|when)|up to \$?\d+%?|starting at|from \$\d|sale[: ]|\d+% off (sitewide|everything|select)|"
+    r"refurb\w* plans?|sportsbook|casino|bet \$|credit card (bonus|offer))", re.I)
+
+IN_STORE = re.compile(
+    r"\b(in[- ]store|in stores|at participating|drive[- ]thru|dine[- ]in|restaurant|dunkin|starbucks|mcdonald'?s|"
+    r"wendy'?s|taco bell|chick-fil-a|burger king|krispy kreme|ihop|denny'?s|7-eleven|library event|kids workshop|"
+    r"admission|museum day|at your local)\b", re.I)
+
+SCAM = re.compile(
+    r"\b(crypto|bitcoin|airdrop|nft|telegram|whatsapp|processing fee|claim fee|pay to (enter|claim)|"
+    r"gift ?card generator|free v-?bucks|free robux|human verification|send (us )?money)\b", re.I)
+
+HYPE = re.compile(
+    r"\b(hot|wow|run|yay|woot woot|rare|awesome|amazing|best|top|huge|massive|insane|crazy|great|score|snag|grab|"
+    r"possibly|possible|price drop|deal alert|today only|limited time|hurry|go now|stock up|new|highly rated|"
+    r"premium quality|high quality)\b[!:]*", re.I)
+
+CATEGORIES = [
+    ("Games", r"\b(game|steam|xbox|playstation|ps5|nintendo|dlc|epic games|gog)\b"),
+    ("Tech", r"\b(tv|laptop|monitor|headphones?|earbuds?|speaker|phone|iphone|ipad|tablet|charger|usb|ssd|router|camera|"
+             r"smart ?watch|keyboard|mouse|power bank|projector|drone|cable|computer|software|app)\b"),
+    ("Food", r"\b(coffee|tea|snack|candy|chocolate|cereal|drink|protein|sauce|food|jerky|cookie|soda|pods?)\b"),
+    ("Beauty", r"\b(makeup|lip|mascara|serum|lotion|shampoo|skincare|perfume|fragrance|cologne|sunscreen|nail|hair)\b"),
+    ("Health", r"\b(vitamin|supplement|razor|toothbrush|deodorant|medic|massage|fitness|yoga|dumbbell)\b"),
+    ("Shoes", r"\b(shoes?|sneakers?|boots?|sandals?|slippers?|loafers?|heels?|clogs?)\b"),
+    ("Clothing", r"\b(shirt|tee|hoodie|jacket|coat|pants|jeans|shorts|dress|leggings?|sweater|socks?|hat|beanie|bra|"
+                 r"underwear|pajamas?|apparel)\b"),
+    ("Home", r"\b(vacuum|pan|cookware|knife|blender|air fryer|sheets?|towels?|mattress|pillow|blanket|furniture|chair|"
+             r"desk|lamp|rug|storage|kitchen|cleaner|detergent|candle|decor)\b"),
+    ("Tools & Auto", r"\b(drill|tool|wrench|saw|car|tire|jump starter|flashlight|mower)\b"),
+    ("Toys & Kids", r"\b(toy|lego|doll|puzzle|kids?|baby|diaper|stroller)\b"),
+    ("Pets", r"\b(dog|cat|pet|puppy|kitten)\b"),
+    ("Outdoors", r"\b(tent|camping|cooler|bike|backpack|fishing|grill)\b"),
+    ("Books & Media", r"\b(book|ebook|kindle|magazine|audiobook|movie|music)\b"),
+]
+
+BRANDS = [
+    "Apple", "Samsung", "Sony", "LG", "Anker", "Bose", "JBL", "Beats", "Google", "Amazon", "Microsoft", "Dell", "HP",
+    "Lenovo", "Asus", "Acer", "Logitech", "Roku", "TCL", "Hisense", "Vizio", "Garmin", "Fitbit", "Canon", "Nikon",
+    "GoPro", "DJI", "SanDisk", "Seagate", "Crucial", "Ugreen", "Baseus", "Soundcore", "Eufy", "Dyson", "Shark",
+    "Ninja", "Bissell", "iRobot", "Keurig", "Nespresso", "KitchenAid", "Cuisinart", "Instant", "Lodge", "Stanley",
+    "Yeti", "DeWalt", "Milwaukee", "Ryobi", "Craftsman", "Makita", "Nike", "Adidas", "Puma", "Reebok", "Crocs",
+    "Skechers", "New Balance", "Under Armour", "Levi's", "Columbia", "The North Face", "Carhartt", "Hanes",
+    "Champion", "Lego", "Barbie", "Nerf", "Hasbro", "Mattel", "Pokemon", "Olaplex", "CeraVe", "Maybelline", "e.l.f.",
+    "Philips", "Oral-B", "Gillette", "Braun", "Waterpik", "Tide", "Bounty", "Charmin", "Purina", "Pampers",
+]
+
+BLOCKED_LINK_HOSTS = ("bit.ly", "tinyurl.com", "t.me", "cutt.ly", "rb.gy")
+
+
+def strip_html(text):
+    text = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", text or "", flags=re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+
+
+def money(s):
+    return round(float(s.replace(",", "")), 2)
+
+
+def clean_name(title):
+    """Turn a shouty headline into a plain item name."""
+    t = strip_html(title)
+    t = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", t)
+    # "Amazon · Thing" or "HOT! Thing"
+    t = re.sub(r"^[\w .'&]{2,25}\s*[·|]\s*", "", t)
+    t = re.sub(r"^\s*(expired|hot|wow|run|rare|free after [\w ]+?)\s*[!:\-–—*]+\s*", "", t, flags=re.I)
+    t = re.sub(r"^\s*(get\s+(a\s+|an\s+|your\s+)?)?(possible\s+)?free\s+(sample\s+(of\s+)?)?", "", t, flags=re.I)
+    t = re.sub(r"^\s*(\d{1,2}% off|save \d+% on|score|snag|grab)\s+", "", t, flags=re.I)
+    # Cut at the first price, seller or shipping phrase.
+    t = re.split(
+        r"\s+(?:(?:for|only|just|now|under|as low as)\s+(?:only\s+|just\s+)?\$|\$\d|\+\s*(?:free|\$|\d)|"
+        r"(?:at|from|on)\s+(?:amazon|walmart|target|best buy|woot|ebay|lowe'?s|home depot|kohl'?s|macy'?s)\b|"
+        r"(?:ships?|shipped)\b|w/\s|with (?:code|coupon|promo|free shipping)|after (?:rebate|cash ?back)|"
+        r"by mail\b|free\b|just pay\b|\(reg|reg\.|\d{1,2}% off)", t, maxsplit=1, flags=re.I)[0]
+    t = HYPE.sub("", t)
+    t = re.sub(r"\b(buy this|shop|only|just)\b", "", t, flags=re.I)
+    t = re.sub(r"\s*[\(\[][^)\]]{30,}[\)\]]", "", t)
+    t = re.sub(r"\s+", " ", t).strip(" -–—:!,.*|+")
+    if len(t) > 70:
+        t = t[:70].rsplit(" ", 1)[0].rstrip(" ,-&")
+    if t.isupper():
+        t = t.title()
+    return t[:1].upper() + t[1:]
+
+
+def find_brand(name):
+    for b in BRANDS:
+        if re.search(r"(?<![\w.])" + re.escape(b) + r"(?![\w])", name, re.I):
+            return b
+    return ""
+
+
+def find_category(name, extra=""):
+    for text in (name, extra):
+        for cat, pattern in CATEGORIES:
+            if re.search(pattern, text, re.I):
+                return cat
+    return "Other"
+
+
+def find_requirements(text):
+    """Things you must do or have before you get the price or the freebie."""
+    needs = []
+    m = re.search(r"(?:code|coupon code|promo code)\s*[\"“'‘:]*\s*([A-Z0-9]{4,20})\b", text)
+    if m and re.search(r"[A-Z]", m.group(1)) and m.group(1) not in ("CODE", "HERE", "AT"):
+        needs.append("Code " + m.group(1))
+    for label, pattern in [
+        ("Clip the coupon", r"\bclip\b.{0,25}coupon|\bon[- ]page coupon"),
+        ("Prime members", r"\b(prime members?|w/ prime|with prime|prime exclusive)\b"),
+        ("Walmart+ members", r"walmart\+"),
+        ("Store membership", r"\b(plus|circle|insider|rewards) members?\b"),
+        ("Sign in or create account", r"\b(sign in|log ?in|create (a free )?account|register for an account)\b"),
+        ("Cashback app", r"\b(ibotta|rakuten|fetch rewards|topcashback|aisle|shopkick|checkout51)\b"),
+        ("Submit a rebate", r"\b(rebate|mail-in)\b"),
+    ]:
+        if re.search(pattern, text, re.I):
+            needs.append(label)
+    return needs
+
+
+def parse_deal(title, body):
+    """Return price, original price and how we know it. None if it is not a provable 40%+ deal."""
+    head = strip_html(title)
+    text = head + ". " + strip_html(body)[:900]
+    if NOT_REAL.search(head) or IN_STORE.search(head):
+        return None
+    m = re.search(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)(?!\s?(?:off|%|\+? ?shipping))", head, re.I)
+    if not m:
+        return None
+    price = money(m.group(1))
+    if price <= 0:
+        return None
+
+    was = basis = None
+    num = r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)"
+    for pattern, how in [
+        (r"(?:reg(?:ularly|\.)?|list price(?: of)?|originally|orig\.|was|msrp(?: of)?|retail(?: price)?(?: of)?)[:\s]*" + num,
+         "vs. listed regular price"),
+        (r"(?:savings? of|save|that'?s|a low by)\s*" + num + r"(?=\s*(?:off|under|less|savings|\.|,|$))", "OFF"),
+        (r"(?:a low by|savings? of)\s*" + num, "OFF"),
+        (num + r"\s+(?:off(?: list)?|under|less than|below)\b", "OFF"),
+    ]:
+        found = re.search(pattern, text, re.I)
+        if found:
+            value = money(found.group(1))
+            was, basis = (round(price + value, 2), "vs. price the source compared") if how == "OFF" else (value, how)
+            break
+    if was is None:
+        found = re.search(r"\b([4-9]\d)% off\b", head, re.I)
+        if found:
+            pct = int(found.group(1))
+            was, basis = round(price / (1 - pct / 100), 2), "estimated from the % off"
+    if was is None or was <= price:
+        return None
+    percent = int((was - price) / was * 100 + 0.5)
+    if percent < MIN_PERCENT or percent > 97:
+        return None
+    return {"price": price, "was": was, "percent": percent, "saved": round(was - price, 2), "basis": basis}
+
+
+def parse_freebie(title, body):
+    """Return the kind of free (free / shipping / cashback), or None if it is not really free online."""
+    head = strip_html(title)
+    text = head + ". " + strip_html(body)[:700]
+    if IN_STORE.search(text) or SCAM.search(text):
+        return None
+    if re.search(r"\bfree\s+([\w-]+\s+)?(shipping|delivery|returns)\b", head, re.I) and \
+            len(re.findall(r"\bfree\b", head, re.I)) == 1:
+        return None
+    if re.search(r"(with|w/)( any| a)? purchase|when you (buy|spend)|buy \w+,? get|bogo|free trial|sweepstakes|giveaway|"
+                 r"instant win", head, re.I):
+        return None
+    if re.search(r"free after (rebate|cash ?back|\$?\d|points)|free after", text, re.I) or \
+            re.search(r"\b(free|money ?maker)\b.{0,40}\b(after|with) (ibotta|rakuten|fetch|aisle|cash ?back|rebate)", text, re.I):
+        return "cashback"
+    if re.search(r"just pay (for )?(shipping|s&h)|pay only (for )?shipping|free \+ (\$[\d.]+ )?shipping|"
+                 r"plus \$[\d.]+ shipping", text, re.I):
+        return "shipping"
+    if re.search(r"\bfree\b", head, re.I):
+        return "free"
+    return None
+
+
+def parse_value(text):
+    """Prize value in dollars, only when the listing states one."""
+    num = r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)"
+    for pattern in (r"(?:arv|approximate retail value|total value|prize value|valued at|worth)\D{0,12}?" + num,
+                    num + r"\s*(?:value|arv|prize|gift ?card|cash|shopping spree|in prizes)"):
+        m = re.search(pattern, text, re.I)
+        if m:
+            return money(m.group(1))
+    return None
+
+
+def entry_requirements(text):
+    needs = []
+    for label, pattern in [
+        ("Email", r"\be-?mail\b"),
+        ("Phone number", r"\b(phone|mobile number|sms|text (to|message))\b"),
+        ("Fill out a form", r"\b(entry form|fill (out|in)|complete the form|registration form|enter your (name|info))\b"),
+        ("Create an account", r"\b(create (an|a free) account|sign ?up for an account|log ?in|register)\b"),
+        ("Follow on social", r"\bfollow\b"),
+        ("Social media post", r"\b(comment|retweet|repost|share (a|the|your)|tag (a )?friend|hashtag|upload)\b"),
+        ("Instagram / TikTok / Facebook / X", r"\b(instagram|tiktok|facebook|twitter)\b"),
+        ("Play a game", r"\b(instant win game|play (the|to))\b"),
+        ("Visit the website", r"\b(visit|go to) (the )?(website|site|page)\b"),
+    ]:
+        if re.search(pattern, text, re.I):
+            needs.append(label)
+    return needs
+
+
+def is_easy(needs):
+    hard = {"Create an account", "Follow on social", "Social media post", "Instagram / TikTok / Facebook / X"}
+    return bool(needs) and not hard.intersection(needs)
+
+
+def sponsor_trust(link, trusted):
+    host = (urlparse(link).hostname or "").lower()
+    if host.endswith(".gov") or any(host == d or host.endswith("." + d) for d in trusted):
+        return True
+    return False
+
+
+def safe_link(link):
+    p = urlparse(link or "")
+    host = (p.hostname or "").lower()
+    return p.scheme in ("http", "https") and bool(host) and host not in BLOCKED_LINK_HOSTS

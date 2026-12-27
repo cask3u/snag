@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f1311">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Snag">
+<title>Snag</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>snag</h1>
+    <span id="updated"></span>
+    <button id="infoBtn" aria-label="Sources and help">Sources</button>
+  </div>
+  <input id="search" type="search" placeholder="Search item, brand, store" aria-label="Search">
+  <div class="chips" id="sorts" aria-label="Sort"></div>
+  <div class="chips" id="filters" aria-label="Filters"></div>
+  <select id="category" aria-label="Category"></select>
+</header>
+<main id="list" aria-live="polite"></main>
+<button id="more" hidden>Show more</button>
+<nav id="tabs"></nav>
+<dialog id="info"></dialog>
+<script src="app.js"></script>
+</body>
+</html>

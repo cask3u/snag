@@ -1,0 +1,74 @@
+import unittest
+from datetime import datetime, timedelta, timezone
+
+import collect
+import rules
+
+
+class Deals(unittest.TestCase):
+    def test_reg_price(self):
+        d = rules.parse_deal("Anker Power Bank for $20 + free shipping", "Reg. $50.")
+        self.assertEqual((d["price"], d["was"], d["percent"], d["saved"]), (20, 50, 60, 30))
+
+    def test_dollars_off(self):
+        d = rules.parse_deal("Sony Headphones for $100", "That's $100 off list.")
+        self.assertEqual((d["was"], d["percent"]), (200, 50))
+
+    def test_under_40_dropped(self):
+        self.assertIsNone(rules.parse_deal("Thing for $70", "Reg. $100"))
+
+    def test_fake_offers_dropped(self):
+        for title in ["Buy 1, get 1 50% off shirts $10", "Free iPhone when you subscribe to Verizon $0.99",
+                      "Up to 70% off sale from $5", "Galaxy S26 $99 w/ new line", "Shirt $5 w/ purchase of $50"]:
+            self.assertIsNone(rules.parse_deal(title, "Reg. $100"), title)
+
+    def test_no_original_price_means_no_deal(self):
+        self.assertIsNone(rules.parse_deal("Nice Lamp for $15", "A lamp."))
+
+
+class Freebies(unittest.TestCase):
+    def test_kinds(self):
+        self.assertEqual(rules.parse_freebie("FREE Dove Sample by Mail", ""), "free")
+        self.assertEqual(rules.parse_freebie("Free Bracelet, just pay shipping", ""), "shipping")
+        self.assertEqual(rules.parse_freebie("FREE Snack Bar after Ibotta cashback", ""), "cashback")
+
+    def test_not_free(self):
+        for title in ["FREE Donut at Dunkin", "Lamp $10 + free shipping", "Free gift with purchase",
+                      "Win a TV Sweepstakes - free to enter", "Free Robux"]:
+            self.assertIsNone(rules.parse_freebie(title, ""), title)
+
+
+class Names(unittest.TestCase):
+    def test_slop_removed(self):
+        self.assertEqual(rules.clean_name("HOT! Amazon Basics 4-Pack T-Shirts ONLY $8 (Reg. $20)"),
+                         "Amazon Basics 4-Pack T-Shirts")
+        self.assertEqual(rules.clean_name("Amazon · Sony WH-1000XM5 Headphones for $199 + free shipping"),
+                         "Sony WH-1000XM5 Headphones")
+        self.assertEqual(rules.clean_name("Get a FREE Dove Body Wash Sample by Mail!"), "Dove Body Wash Sample")
+
+
+class Giveaways(unittest.TestCase):
+    def test_value_and_requirements(self):
+        self.assertEqual(rules.parse_value("Grand prize ARV: $5,000"), 5000)
+        needs = rules.entry_requirements("Enter your email and phone number.")
+        self.assertTrue(rules.is_easy(needs))
+        self.assertFalse(rules.is_easy(rules.entry_requirements("Follow us on Instagram and tag a friend")))
+
+    def test_trust(self):
+        self.assertTrue(rules.sponsor_trust("https://win.pepsi.com/x", ["pepsi.com"]))
+        self.assertFalse(rules.sponsor_trust("https://pepsi.com.evil.io/x", ["pepsi.com"]))
+
+
+class Merge(unittest.TestCase):
+    def test_first_seen_kept_and_stale_dropped(self):
+        now = datetime.now(timezone.utc)
+        old_day = (now - timedelta(days=2)).isoformat()
+        stale = (now - timedelta(days=30)).isoformat()
+        old = [{"id": "a", "tab": "deal", "seen": old_day, "last": old_day},
+               {"id": "b", "tab": "deal", "seen": stale, "last": stale}]
+        got = collect.merge(old, [{"id": "a", "tab": "deal"}], now)
+        self.assertEqual([(i["id"], i["seen"]) for i in got], [("a", old_day)])
+
+
+if __name__ == "__main__":
+    unittest.main()
