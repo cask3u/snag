@@ -26,34 +26,16 @@
       "url": "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1"
     },
     {
-      "name": "FreeStuffTimes",
-      "kind": "freebies",
-      "on": true,
-      "url": "https://www.freestufftimes.com/feed/"
-    },
-    {
       "name": "Freebie Shark",
       "kind": "freebies",
       "on": true,
       "url": "https://www.freebieshark.com/feed/"
     },
     {
-      "name": "Yo! Free Samples",
-      "kind": "freebies",
-      "on": true,
-      "url": "https://yofreesamples.com/feed/"
-    },
-    {
       "name": "FreeStuffTimes",
       "kind": "giveaways",
       "on": true,
       "url": "https://www.freestufftimes.com/contests/feed/"
-    },
-    {
-      "name": "Sweepstakes Fanatics",
-      "kind": "giveaways",
-      "on": true,
-      "url": "https://sweepstakesfanatics.com/feed/"
     },
     {
       "name": "Money Saving Mom",
@@ -93,7 +75,7 @@
     },
     {
       "name": "Slickdeals",
-      "kind": "freebies",
+      "kind": "deals",
       "on": true,
       "url": "https://slickdeals.net/newsearch.php?q=free&searcharea=deals&searchin=first&rss=1"
     },
@@ -114,12 +96,6 @@
       "kind": "giveaways",
       "on": true,
       "url": "https://www.freebieshark.com/category/sweepstakes/feed/"
-    },
-    {
-      "name": "Giveaway Frenzy",
-      "kind": "giveaways",
-      "on": true,
-      "url": "https://www.giveawayfrenzy.com/feed/"
     },
     {
       "name": "The Freebie Guy",
@@ -147,11 +123,6 @@
       "category": "Clothing"
     },
     {
-      "brand": "Girlfriend Collective",
-      "domain": "girlfriend.com",
-      "category": "Clothing"
-    },
-    {
       "brand": "Steve Madden",
       "domain": "www.stevemadden.com",
       "category": "Shoes"
@@ -164,11 +135,6 @@
     {
       "brand": "ColourPop",
       "domain": "colourpop.com",
-      "category": "Beauty"
-    },
-    {
-      "brand": "Kylie Cosmetics",
-      "domain": "kyliecosmetics.com",
       "category": "Beauty"
     },
     {
@@ -197,11 +163,6 @@
       "category": "Outdoors"
     },
     {
-      "brand": "Spigen",
-      "domain": "www.spigen.com",
-      "category": "Tech"
-    },
-    {
       "brand": "Ugreen",
       "domain": "us.ugreen.com",
       "category": "Tech"
@@ -209,11 +170,6 @@
     {
       "brand": "MVMT",
       "domain": "www.mvmt.com",
-      "category": "Accessories"
-    },
-    {
-      "brand": "Blenders",
-      "domain": "www.blenderseyewear.com",
       "category": "Accessories"
     },
     {
@@ -241,11 +197,6 @@
     "pgeveryday.com",
     "unilever.com",
     "loreal.com",
-    "marlboro.com",
-    "budweiser.com",
-    "budlight.com",
-    "millerlite.com",
-    "coorslight.com",
     "hgtv.com",
     "foodnetwork.com",
     "diynetwork.com",

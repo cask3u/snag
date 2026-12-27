@@ -152,6 +152,7 @@ def giveaway_details(item, summary, trusted):
     if rules.SCAM.search(text):
         return None
     item["rules"] = bool(re.search(r"official rules", both, re.I) and re.search(r"no purchase (is )?necessary", both, re.I))
+    item["flags"] += rules.entry_limits(both)
     item["needs"] = rules.entry_requirements(text)
     item["easy"] = rules.is_easy(item["needs"])
     item["value"] = item["value"] or rules.parse_value(both)
@@ -184,6 +185,7 @@ def from_rss(src, trusted, known):
                 item["flags"].append("Enter daily")
             old = known.get(item["id"])
             if old:
+                item["flags"] = old.get("flags", item["flags"])
                 for key in ("url", "direct", "verified", "rules", "needs", "easy", "value", "ends"):
                     if key in old:
                         item[key] = old[key]
@@ -195,12 +197,17 @@ def from_rss(src, trusted, known):
             continue
 
         free = rules.parse_freebie(title, body)
+        free_name = rules.clean_free_name(title) if free else None
+        posted = common["posted"]
+        # Old freebie posts are nearly always gone.
+        if not free_name or (posted and datetime.fromisoformat(posted) < NOW - timedelta(days=21)):
+            free = None
         # On deal sites, only trust a headline that leads with "free".
         if src["kind"] == "deals" and free and not re.search(r"^\W*(\w+ · )?free\b|free after", title, re.I):
             free = None
         if free:
             flags = {"shipping": ["Just pay shipping"], "cashback": ["Free after cashback"]}.get(free, [])
-            out.append(make("free", name, link, src["name"], freeType=free, flags=flags,
+            out.append(make("free", free_name, link, src["name"], freeType=free, flags=flags,
                             needs=rules.find_requirements(title + " " + plain[:900]),
                             value=rules.parse_value(title + " " + plain[:700]), **common))
             continue
@@ -288,7 +295,7 @@ def from_shopify(store):
         if len(products) < 250:
             break
     # One store should not drown out everything else.
-    return sorted(out, key=lambda i: (-i["percent"], -i["saved"]))[:40]
+    return sorted(out, key=lambda i: (-i["percent"], -i["saved"]))[:20]
 
 
 def merge(old_items, fresh, now=NOW):

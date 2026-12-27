@@ -47,6 +47,43 @@ CATEGORIES = [
     ("Books & Media", r"\b(book|ebook|kindle|magazine|audiobook|movie|music)\b"),
 ]
 
+# Things that show up on freebie blogs but are not free items you can order online.
+NOT_A_FREEBIE = re.compile(
+    r"\b(walgreens|cvs|michaels|jcpenney|sheetz|casey'?s|pilot|flying j|supercuts|great clips|potbelly|sonic|arby'?s|"
+    r"dairy queen|panera|chipotle|subway|wawa|speedway|circle k|kroger|meijer|costco|sam'?s club|home depot|lowe'?s|"
+    r"barnes|bass pro|cabela'?s|five below|workshop|craft event|kids club|donat\w+|santa|printable|checklist|how to|"
+    r"scheels|ikea|macy'?s|wendy'?s|smoothie king|red robin|kids eat|pottery barn|event|national park|guide|ideas|coupons?|homemade|watch|"
+    r"trial|\d[- ]months?|subscription|buy one|get one|weekend|freebies|deals|round[- ]?up|gift card with|buy .{0,15}gift card|"
+    r"every (day|week)|rewards|refer|sweeps|win)\b", re.I)
+
+
+def clean_free_name(title):
+    """Name of the free thing itself. None when the headline doesn't yield a sensible one."""
+    t = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", strip_html(title))
+    t = re.sub(r"^\s*(hot|wow|run|new|rare|possible)\s*[!:\-–—]*\s*", "", t, flags=re.I)
+    t = re.sub(r"[\(\[{][^)\]}]*[\)\]}]", " ", t).replace("’", "'")
+    t = re.sub(r"^[\w' .&]{2,20}:\s*", "", t)
+    t = re.sub(r"^\s*((get|request|claim|score|order|snag|grab|sign up for|apply for|try)\b\s*)?((a|an|your)\b\s*)?"
+               r"(possible\b\s*)?(free\b\s*)?((full[- ]size|sample)\s+of\s+)?", "", t, flags=re.I)
+    t = re.split(r"\s+(?:for free|free\b|by mail|after\b|just pay|\+|\$\d|for \$|from\b|at (amazon|walmart|target)|"
+                 r"w/|if you|when you)|\s[–—|-]\s|[!?]", t, maxsplit=1, flags=re.I)[0]
+    t = re.sub(r"\s+", " ", t).strip(" -–—:,.*&")
+    if len(t) > 70:
+        t = t[:70].rsplit(" ", 1)[0]
+    if len(t) < 8 or " " not in t or re.search(r"\b(a|an|the|for|with|on|of|to|at|and|by|your)$", t, re.I):
+        return None
+    return t[:1].upper() + t[1:]
+
+
+def entry_limits(text):
+    out = []
+    if re.search(r"\b21\s*(\+|years|or older|and older)|legal drinking age", text, re.I):
+        out.append("21+ only")
+    if re.search(r"\bselect states|residents of [A-Z]{2}\b|open only to (legal )?residents of (?!the (50|united))", text, re.I):
+        out.append("Some states only")
+    return out
+
+
 BRANDS = [
     "Apple", "Samsung", "Sony", "LG", "Anker", "Bose", "JBL", "Beats", "Google", "Amazon", "Microsoft", "Dell", "HP",
     "Lenovo", "Asus", "Acer", "Logitech", "Roku", "TCL", "Hisense", "Vizio", "Garmin", "Fitbit", "Canon", "Nikon",
@@ -179,7 +216,7 @@ def parse_freebie(title, body):
     """Return the kind of free (free / shipping / cashback), or None if it is not really free online."""
     head = strip_html(title)
     text = head + ". " + strip_html(body)[:700]
-    if IN_STORE.search(text) or SCAM.search(text):
+    if IN_STORE.search(text) or SCAM.search(text) or NOT_A_FREEBIE.search(head):
         return None
     # Ignore "free shipping", "BPA-free" and so on before looking for the word "free".
     head = re.sub(r"[\w]+-free\b|\bfree\s+([\w-]+\s+)?(shipping|delivery|returns|s&h|s/h|store pickup|pickup)\b",
@@ -214,7 +251,7 @@ def entry_requirements(text):
     for label, pattern in [
         ("Email", r"\be-?mail\b"),
         ("Phone number", r"\b(phone|mobile number|sms|text (to|message))\b"),
-        ("Fill out a form", r"\b(entry form|fill (out|in)|complete the form|registration form|enter your (name|info))\b"),
+        ("Fill out a form", r"\b(enter(ing)? online|online entry|submit (an |your )?entry|your information|entry form|fill (out|in)|complete the form|registration form|enter your (name|info))\b"),
         ("Create an account", r"\b(create (an|a free) account|sign ?up for an account|log ?in|register)\b"),
         ("Follow on social", r"\bfollow\b"),
         ("Social media post", r"\b(comment|retweet|repost|share (a|the|your)|tag (a )?friend|hashtag|upload)\b"),

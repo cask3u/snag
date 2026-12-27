@@ -51,6 +51,14 @@ class Names(unittest.TestCase):
         self.assertEqual(rules.clean_name("Get a FREE Dove Body Wash Sample by Mail!"), "Dove Body Wash Sample")
 
 
+class FreeNames(unittest.TestCase):
+    def test_names(self):
+        self.assertEqual(rules.clean_free_name("Request a FREE Bioderma Skincare Sample by Mail"), "Bioderma Skincare Sample")
+        self.assertIsNone(rules.clean_free_name("Request a FREE"))
+        self.assertIsNone(rules.parse_freebie("FREE 8x10 Photo Print at Walgreens", ""))
+        self.assertIsNone(rules.parse_freebie("FREE Audible 4-Month Subscription", ""))
+
+
 class Giveaways(unittest.TestCase):
     def test_value_and_requirements(self):
         self.assertEqual(rules.parse_value("Grand prize ARV: $5,000"), 5000)
