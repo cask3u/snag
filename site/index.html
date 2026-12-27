@@ -12,24 +12,23 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header>
   <div class="row">
     <h1>snag</h1>
     <span id="updated"></span>
-    <button id="infoBtn" aria-label="Sources and help">Sources</button>
+    <button id="infoBtn" class="link">Sources</button>
   </div>
-  <input id="search" type="search" placeholder="Search item, brand, store" aria-label="Search">
-  <div class="chips" id="sorts" aria-label="Sort"></div>
-  <div class="chips" id="filters" aria-label="Filters"></div>
-  <select id="category" aria-label="Category"></select>
+  <input id="search" type="search" placeholder="Search" aria-label="Search">
+  <div id="segments" class="chips" hidden></div>
+  <div id="menus"></div>
 </header>
 <main id="list" aria-live="polite"></main>
 <button id="more" hidden>Show more</button>
 <nav id="tabs"></nav>
-<dialog id="info"></dialog>
-<script src="app.js"></script>
+<dialog id="sheet"></dialog>
+<script src="app.js?v=2"></script>
 </body>
 </html>

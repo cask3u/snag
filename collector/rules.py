@@ -156,9 +156,6 @@ def find_category(name, extra=""):
 def find_requirements(text):
     """Things you must do or have before you get the price or the freebie."""
     needs = []
-    m = re.search(r"(?:code|coupon code|promo code)\s*[\"“'‘:]*\s*([A-Z0-9]{4,20})\b", text)
-    if m and re.search(r"[A-Z]", m.group(1)) and m.group(1) not in ("CODE", "HERE", "AT"):
-        needs.append("Code " + m.group(1))
     for label, pattern in [
         ("Clip the coupon", r"\bclip\b.{0,25}coupon|\bon[- ]page coupon"),
         ("Prime members", r"\b(prime members?|w/ prime|with prime|prime exclusive)\b"),
@@ -315,3 +312,99 @@ def parse_end(text, today):
         return today.replace(year=year, month=month, day=day, hour=23, minute=59, second=0, microsecond=0).isoformat()
     except ValueError:
         return None
+
+
+# Codes meant for particular people. Using them without being one of those people isn't allowed.
+PRIVATE_CODE = re.compile(r"\b(employee|staff (discount|code)|leaked|insider leak)\b", re.I)
+
+
+def find_code(text):
+    for m in re.finditer(r"(?i:\b(?:promo |coupon |discount )?code)\s*[\"“'‘:]*\s*([A-Z0-9]{4,20})\b", text):
+        code = m.group(1)
+        if re.search(r"[A-Z]", code) and code not in ("CODE", "HERE", "BELOW", "THIS", "WHEN", "REQUIRED", "NEEDED"):
+            return code
+    return None
+
+
+STORES = re.compile(
+    r"\b(walgreens|cvs|michael'?s|jcpenney|sheetz|casey'?s|pilot|flying j|supercuts|great clips|potbelly|sonic|arby'?s|"
+    r"dairy queen|panera|chipotle|subway|wawa|speedway|circle k|kroger|meijer|costco|sam'?s club|home depot|lowe'?s|"
+    r"barnes|bass pro|cabela'?s|five below|scheels|ikea|macy'?s|wendy'?s|smoothie king|red robin|pottery barn|dunkin|"
+    r"starbucks|mcdonald'?s|taco bell|chick-fil-a|burger king|krispy kreme|ihop|denny'?s|7-eleven|target|walmart|"
+    r"sephora|ulta|petco|petsmart|best buy|kohl'?s|aldi|dollar general)\b", re.I)
+
+
+def parse_instore(title, body):
+    """A free thing you get by going somewhere in person."""
+    head = re.sub(r"[\w]+-free\b|\bfree\s+(shipping|delivery|returns|pickup)\b", " ", strip_html(title), flags=re.I)
+    text = head + ". " + strip_html(body)[:400]
+    if not re.search(r"\bfree\b", head, re.I) or SCAM.search(text):
+        return False
+    if re.search(r"\b(trial|printable|guide|ideas|checklist|how to|round[- ]?up|freebies|deals|buy one|get one|bogo|"
+                 r"after (ibotta|rakuten|fetch|cash ?back|rebate)|just pay|with (a |any )?purchase|w/ purchase|sweeps\w*|giveaway|win|by mail|online only|months?|app download)\b",
+                 head, re.I):
+        return False
+    return bool(IN_STORE.search(text) or (STORES.search(head) and
+                re.search(r"\b(today|event|in[- ]store|workshop|sample|at |on (january|february|march|april|may|june|july|"
+                          r"august|september|october|november|december))", text, re.I)))
+
+
+def parse_penny_list(page):
+    """Name and barcode pairs from a weekly penny list."""
+    text = re.sub(r"(?i)<(br|/p|/li|/h\d|/tr|/div)[^>]*>", "\n", page)
+    lines = [strip_html(x) for x in text.split("\n")]
+    out, seen, previous = [], set(), ""
+    for line in lines:
+        if out and re.search(r"new markdowns|previous (week|list)", line, re.I):
+            break
+        m = re.search(r"(?<!\d)(\d{12,13})(?!\d)", line)
+        if m and m.group(1) not in seen:
+            name = re.sub(r"(?i)\b(upc|sku)\b.*$", "", line[:m.start()]).strip(" -–—:,(|#")
+            name = name or previous
+            if 6 <= len(name) <= 120:
+                seen.add(m.group(1))
+                out.append((name, m.group(1)))
+        elif line:
+            previous = line.strip(" -–—:")
+    return out[:150]
+
+
+def _image_ok(url):
+    return url.startswith("https://") and not re.search(
+        r"pixel|gravatar|emoji|smilies|feedburner|logo|avatar|default|placeholder|\.gif|\.svg|1x1", url, re.I)
+
+
+def first_image(markup):
+    for url in re.findall(r'<img\b[^>]*?\s(?:data-src|src)=["\']([^"\']+)', markup or "", re.I):
+        url = html.unescape(url)
+        if _image_ok(url):
+            return url
+    return None
+
+
+def page_image(page):
+    for pattern in (r'<meta[^>]+(?:property|name)=["\'](?:og:image|twitter:image)["\'][^>]+content=["\']([^"\']+)',
+                    r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\']og:image["\']'):
+        m = re.search(pattern, page, re.I)
+        if m and _image_ok(html.unescape(m.group(1))):
+            return html.unescape(m.group(1))
+    return None
+
+
+def parse_gleam(page):
+    """Listings on gleam.io/giveaways: id, title, picture and days left."""
+    out = {}
+    pattern = r'<a[^>]+href=["\'](?:https://gleam\.io)?/giveaways/([A-Za-z0-9]{5})(?:[/?][^"\']*)?["\'][^>]*>([\s\S]*?)</a>'
+    for m in re.finditer(pattern, page):
+        key, inner = m.group(1), m.group(2)
+        got = out.setdefault(key, {"id": key, "title": "", "img": None, "days": None})
+        got["img"] = got["img"] or first_image(inner)
+        alt = re.search(r'<img[^>]+alt=["\']([^"\']{6,})', inner)
+        text = strip_html(inner)
+        left = re.search(r"(\d+)\s+(day|month)s?\s+left", text + " " + strip_html(page[m.end():m.end() + 200]), re.I)
+        if left:
+            got["days"] = int(left.group(1)) * (30 if left.group(2).lower() == "month" else 1)
+        text = re.sub(r"\d+\s+(day|month|hour)s?\s+left|\b(enter|view) (now|giveaway)\b", "", text, flags=re.I).strip()
+        title = text if len(text) >= 6 else (html.unescape(alt.group(1)) if alt else "")
+        got["title"] = got["title"] or title[:90]
+    return [g for g in out.values() if g["title"]]

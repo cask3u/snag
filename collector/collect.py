@@ -21,7 +21,7 @@ OUT = HERE.parent / "site" / "data.json"
 AGENT = "SnagPersonalDealReader/1.0 (+https://github.com/cask3u/snag)"
 NOW = datetime.now(timezone.utc)
 # How long an item stays after its source stops listing it.
-KEEP_DAYS = {"deal": 3, "free": 10, "giveaway": 21}
+KEEP_DAYS = {"deal": 3, "free": 10, "giveaway": 21, "instore": 8, "coupon": 14}
 _robots = {}
 
 
@@ -66,10 +66,14 @@ def feed_items(raw):
         tag = node.tag.split("}")[-1]
         if tag not in ("item", "entry"):
             continue
-        got = {"title": "", "link": "", "body": "", "date": "", "tags": []}
+        got = {"title": "", "link": "", "body": "", "date": "", "tags": [], "img": None}
         for child in node:
             name = child.tag.split("}")[-1]
             text = (child.text or "").strip()
+            url = child.get("url", "")
+            if name in ("content", "thumbnail", "enclosure") and url and not got["img"] and \
+                    re.search(r"image|\.(jpe?g|png|webp)", child.get("type", "") + child.get("medium", "") + url + name.replace("thumbnail", "image"), re.I):
+                got["img"] = url if url.startswith("https://") else None
             if name == "title":
                 got["title"] = text
             elif name == "link":
@@ -80,6 +84,7 @@ def feed_items(raw):
                 got["date"] = got["date"] or text
             elif name == "category":
                 got["tags"].append(text or child.get("term", ""))
+        got["img"] = got["img"] or rules.first_image(got["body"])
         if got["title"] and got["link"]:
             yield got
 
@@ -99,6 +104,9 @@ def iso(value):
 
 def make(tab, name, url, source, **extra):
     key = f"{tab}|{re.sub(r'[^a-z0-9]', '', name.lower())}|{extra.get('price', '')}"
+    if tab == "coupon":
+        key = f"coupon|{extra.get('code')}|{rules.find_brand(name) or source}"
+    extra = {k: v for k, v in extra.items() if not (k == "img" and not v)}
     item = {"id": hashlib.sha1(key.encode()).hexdigest()[:12], "tab": tab, "name": name, "url": url,
             "source": source, "brand": rules.find_brand(name), "needs": []}
     item.update(extra)
@@ -134,7 +142,10 @@ def giveaway_details(item, summary, trusted):
     """Read the listing and the sponsor's page for rules, value, end date and entry steps."""
     text = summary
     try:
-        article = article_of(fetch(item["url"]).decode("utf-8", "replace"))
+        page = fetch(item["url"]).decode("utf-8", "replace")
+        if rules.page_image(page):
+            item["img"] = rules.page_image(page)
+        article = article_of(page)
     except Exception:
         article = ""
     text += " " + rules.strip_html(article)[:4000]
@@ -178,7 +189,7 @@ def from_rss(src, trusted, known):
                     re.search(r"\b(winners? (announced|list)|expired|how to|guide|round[- ]?up)\b", title, re.I):
                 continue
             item = make("giveaway", name, link, src["name"], value=rules.parse_value(title + " " + plain),
-                        verified=False, rules=False, easy=False, flags=[], **common)
+                        verified=False, rules=False, easy=False, flags=[], img=entry["img"], **common)
             if re.search(r"instant win", title + plain, re.I):
                 item["flags"].append("Instant win")
             if re.search(r"\bdaily\b", title + plain, re.I):
@@ -196,6 +207,19 @@ def from_rss(src, trusted, known):
                 out.append(item)
             continue
 
+        recent = not common["posted"] or datetime.fromisoformat(common["posted"]) > NOW - timedelta(days=21)
+        text = title + " " + plain[:900]
+        code = rules.find_code(text)
+        if code and recent and not rules.PRIVATE_CODE.search(text):
+            out.append(make("coupon", rules.plain_title(title), link, src["name"], code=code, img=entry["img"],
+                            ends=rules.parse_end(text, NOW), **common))
+        if src["kind"] == "coupons":
+            continue
+        if recent and rules.parse_instore(title, body):
+            out.append(make("instore", rules.plain_title(title), link, src["name"], img=entry["img"], flags=[],
+                            needs=["Go in person"], ends=rules.parse_end(text, NOW), **common))
+            continue
+
         free = rules.parse_freebie(title, body)
         free_name = rules.clean_free_name(title) if free else None
         posted = common["posted"]
@@ -209,13 +233,16 @@ def from_rss(src, trusted, known):
             flags = {"shipping": ["Just pay shipping"], "cashback": ["Free after cashback"]}.get(free, [])
             out.append(make("free", free_name, link, src["name"], freeType=free, flags=flags,
                             needs=rules.find_requirements(title + " " + plain[:900]),
-                            value=rules.parse_value(title + " " + plain[:700]), **common))
+                            value=rules.parse_value(title + " " + plain[:700]), code=code, img=entry["img"], **common))
             continue
         deal = rules.parse_deal(title, body)
         if deal:
+            picture = ((p.get("images") or [{}])[0].get("src") or "")
+            if picture:
+                picture += ("&" if "?" in picture else "?") + "width=240"
             out.append(make("deal", name, link, src["name"], needs=rules.find_requirements(title + " " + plain[:900]),
                             category=rules.find_category(name, " ".join(entry["tags"])),
-                            flags=rules.condition_flags(title), **deal, **common))
+                            flags=rules.condition_flags(title), code=code, img=entry["img"], **deal, **common))
     return out
 
 
@@ -233,7 +260,7 @@ def from_gamerpower():
                         value=float(worth.group()) if worth else None,
                         ends=end.replace(" ", "T") + "+00:00" if end and end != "N/A" else None,
                         needs=["Free store account"], posted=iso((g.get("published_date") or "").replace(" ", "T")),
-                        flags=[]))
+                        flags=[], img=g.get("thumbnail")))
     return out
 
 
@@ -249,7 +276,7 @@ def from_cheapshark():
         if percent < rules.MIN_PERCENT:
             continue
         link = "https://www.cheapshark.com/redirect?dealID=" + d["dealID"]
-        common = dict(category="Games", brand=stores.get(d["storeID"], "PC"), posted=None,
+        common = dict(category="Games", brand=stores.get(d["storeID"], "PC"), posted=None, img=d.get("thumb"),
                       needs=["Free store account"])
         if price == 0:
             out.append(make("free", d["title"], link, "CheapShark", freeType="free", value=was, flags=[], **common))
@@ -290,12 +317,75 @@ def from_shopify(store):
                             store["brand"] + " store", brand=store["brand"],
                             category=store["category"] if category == "Other" else category,
                             price=price, was=was, percent=percent, saved=round(was - price, 2),
-                            basis="vs. store's own \"was\" price", posted=None,
+                            basis="vs. store's own \"was\" price", posted=None, img=picture,
                             flags=["Some sizes/colors"] if len(live) < len(p.get("variants", [])) else []))
         if len(products) < 250:
             break
     # One store should not drown out everything else.
     return sorted(out, key=lambda i: (-i["percent"], -i["saved"]))[:20]
+
+
+def from_store_codes(store):
+    """Codes a store announces on its own front page."""
+    base = "https://" + store["domain"]
+    text = rules.strip_html(fetch(base + "/").decode("utf-8", "replace"))
+    out = {}
+    for m in re.finditer(r"(?i:\bcode)[:\s]+([A-Z0-9]{4,20})\b", text):
+        code = rules.find_code(m.group(0))
+        near = text[max(0, m.start() - 70):m.end() + 40]
+        offer = re.search(r"(?i)(up to )?(\d+% off|\$\d+ off|free shipping)[^.!|]{0,30}?(?=\s+(with|w/|use|using|code)|[.!|])", near)
+        if code and offer and not rules.PRIVATE_CODE.search(near):
+            out[code] = make("coupon", f"{offer.group(0).strip()} at {store['brand']}", base, store["brand"] + " store",
+                             code=code, brand=store["brand"], category=store["category"], posted=None)
+    return list(out.values())
+
+
+def from_penny_list(url):
+    page = fetch(url).decode("utf-8", "replace")
+    return [make("instore", name, url, "The Freebie Guy", brand="Dollar General", price=0.01, upc=upc,
+                 flags=["Penny item"], needs=["Go in person", "Store may refuse the sale"], posted=None)
+            for name, upc in rules.parse_penny_list(page)]
+
+
+def from_gleam(known):
+    out, lookups = [], 0
+    for g in rules.parse_gleam(fetch("https://gleam.io/giveaways").decode("utf-8", "replace")):
+        url = "https://gleam.io/giveaways/" + g["id"]
+        ends = (NOW + timedelta(days=g["days"])).isoformat(timespec="seconds") if g["days"] else None
+        item = make("giveaway", g["title"], url, "Gleam", value=rules.parse_value(g["title"]), verified=False,
+                    rules=False, easy=False, direct=True, flags=["Gleam"], img=g["img"], ends=ends, posted=None,
+                    needs=["Enter on Gleam", "Usually social tasks"])
+        old = known.get(item["id"])
+        if old:
+            for key in ("img", "rules", "value"):
+                if old.get(key):
+                    item[key] = old[key]
+        elif lookups < 40:
+            lookups += 1
+            try:
+                page = fetch(url).decode("utf-8", "replace")
+                text = rules.strip_html(page)[:20000]
+                item["img"] = item.get("img") or rules.page_image(page)
+                item["rules"] = bool(re.search(r"official rules|terms (and|&) conditions", text, re.I)
+                                     and re.search(r"no purchase (is )?necessary", text, re.I))
+                item["value"] = item["value"] or rules.parse_value(text)
+            except Exception:
+                pass
+        out.append(item)
+    if not out:
+        raise RuntimeError("page loaded but no giveaways were recognised")
+    return out
+
+
+def add_pictures(items, limit=150):
+    """Items whose source gave no picture: use the preview picture of their page. Each is tried once."""
+    for item in items:
+        if limit and "img" not in item and not item.get("upc") and "cheapshark.com" not in item["url"]:
+            limit -= 1
+            try:
+                item["img"] = rules.page_image(fetch(item["url"]).decode("utf-8", "replace")) or ""
+            except Exception:
+                item["img"] = ""
 
 
 def merge(old_items, fresh, now=NOW):
@@ -313,6 +403,11 @@ def merge(old_items, fresh, now=NOW):
         item["seen"] = prev.get("seen") or item.get("posted") or fallback
         item["last"] = stamp
         item.pop("posted", None)
+        if "img" not in item and "img" in prev:
+            item["img"] = prev["img"]
+        for key in ("code", "ends"):
+            if item.get(key) is None:
+                item.pop(key, None)
         merged[item["id"]] = item
     for key, item in old.items():
         if key not in merged and datetime.fromisoformat(item["last"]) > now - timedelta(days=KEEP_DAYS[item["tab"]]):
@@ -338,6 +433,12 @@ def main():
         jobs.append(("CheapShark", from_cheapshark))
     jobs += [(s["brand"] + " store", lambda s=s: from_shopify(s)) for s in cfg["shopify"]]
 
+    jobs += [(s["brand"] + " codes", lambda s=s: from_store_codes(s)) for s in cfg["shopify"]]
+    if cfg.get("penny_list"):
+        jobs.append(("Penny list", lambda: from_penny_list(cfg["penny_list"])))
+    if cfg.get("gleam"):
+        jobs.append(("Gleam", lambda: from_gleam(known)))
+
     fresh, report = [], []
     for label, job in jobs:
         try:
@@ -349,6 +450,10 @@ def main():
         print(report[-1], flush=True)
 
     items = merge(previous["items"], fresh)
+    for item in items:
+        if "gleam.io" in item["url"] and item["tab"] == "giveaway" and "Gleam" not in item.get("flags", []):
+            item.setdefault("flags", []).append("Gleam")
+    add_pictures(items)
     OUT.parent.mkdir(exist_ok=True)
     OUT.write_text(json.dumps({"updated": NOW.isoformat(timespec="seconds"), "sources": report, "items": items},
                               ensure_ascii=False, separators=(",", ":")))

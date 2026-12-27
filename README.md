@@ -14,6 +14,11 @@ Real deals (40%+ off), online freebies and giveaways in one phone app.
 
 It refreshes itself about every 2 hours. Saved and hidden items stay on your phone only.
 
+## The tabs
+
+- **Deals, Free, Giveaways** (includes Gleam), **In-person** (store freebies and Dollar General penny items)
+- **Search**: everything at once, coupon codes, saved (heart), hidden (crossed-out eye) and your watchlist
+
 ## How it decides what gets in
 
 - **Deals:** needs a price *and* something to compare it with, at least 40% apart. Buy-one-get-one, phone-plan

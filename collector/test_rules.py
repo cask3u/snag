@@ -80,6 +80,27 @@ class Dates(unittest.TestCase):
         self.assertIsNone(rules.parse_end("No date here", today))
 
 
+class Extras(unittest.TestCase):
+    def test_codes(self):
+        self.assertEqual(rules.find_code("Apply coupon code SAVE20NOW at checkout"), "SAVE20NOW")
+        self.assertIsNone(rules.find_code("Get the code here"))
+        self.assertTrue(rules.PRIVATE_CODE.search("Leaked employee code"))
+
+    def test_instore(self):
+        self.assertTrue(rules.parse_instore("FREE Donut at Dunkin Today", ""))
+        self.assertFalse(rules.parse_instore("Free Burger with purchase at Wendy's", ""))
+        self.assertFalse(rules.parse_instore("FREE Dove Sample by Mail", ""))
+
+    def test_penny_list(self):
+        page = "<h3>Snacks</h3><ul><li>Hot Fries, 2 oz – UPC 028400778558</li></ul><h2>New Markdowns</h2><li>X 999999999999</li>"
+        self.assertEqual(rules.parse_penny_list(page), [("Hot Fries, 2 oz", "028400778558")])
+
+    def test_gleam(self):
+        page = '<a href="/giveaways/W2KXd"><img src="https://x.io/a.jpg"><h3>Win VR Glasses</h3></a><span>4 days left</span>'
+        got = rules.parse_gleam(page)[0]
+        self.assertEqual((got["title"], got["days"], got["img"]), ("Win VR Glasses", 4, "https://x.io/a.jpg"))
+
+
 class Merge(unittest.TestCase):
     def test_first_seen_kept_and_stale_dropped(self):
         now = datetime.now(timezone.utc)

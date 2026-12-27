@@ -102,6 +102,96 @@
       "kind": "giveaways",
       "on": true,
       "url": "https://thefreebieguy.com/category/sweepstakes/feed/"
+    },
+    {
+      "name": "9to5Toys",
+      "kind": "deals",
+      "on": true,
+      "url": "https://9to5toys.com/feed/"
+    },
+    {
+      "name": "Passion for Savings",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.passionforsavings.com/feed/"
+    },
+    {
+      "name": "Freebies2Deals",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.freebies2deals.com/feed/"
+    },
+    {
+      "name": "Ben's Bargains",
+      "kind": "deals",
+      "on": true,
+      "url": "https://bensbargains.com/rss/"
+    },
+    {
+      "name": "Mojo Savings",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.mojosavings.com/feed/"
+    },
+    {
+      "name": "Frugal Coupon Living",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.frugalcouponliving.com/feed/"
+    },
+    {
+      "name": "Totally Target",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.totallytarget.com/feed/"
+    },
+    {
+      "name": "Krazy Coupon Lady",
+      "kind": "deals",
+      "on": true,
+      "url": "https://thekrazycouponlady.com/feed"
+    },
+    {
+      "name": "Money Saving Mom",
+      "kind": "deals",
+      "on": true,
+      "url": "https://moneysavingmom.com/feed/"
+    },
+    {
+      "name": "Sweet Free Stuff",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.sweetfreestuff.com/feed/"
+    },
+    {
+      "name": "Totally Free Stuff",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.totallyfreestuff.com/feed/"
+    },
+    {
+      "name": "Freebie Mom",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.freebiemom.com/feed/"
+    },
+    {
+      "name": "Infinite Sweeps",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://www.infinitesweeps.com/feed/"
+    },
+    {
+      "name": "DealNews",
+      "kind": "coupons",
+      "on": true,
+      "url": "https://www.dealnews.com/t2/Coupons/?rss=1"
+    },
+    {
+      "name": "Slickdeals",
+      "kind": "coupons",
+      "on": true,
+      "url": "https://slickdeals.net/newsearch.php?q=promo+code&searcharea=deals&searchin=first&rss=1"
     }
   ],
   "gamerpower": true,
@@ -229,5 +319,7 @@
     "sony.com",
     "intel.com",
     "nvidia.com"
-  ]
+  ],
+  "penny_list": "https://thefreebieguy.com/dollar-general-penny-shopping-master-list/",
+  "gleam": true
 }
