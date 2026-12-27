@@ -46,6 +46,7 @@ class Names(unittest.TestCase):
     def test_slop_removed(self):
         self.assertEqual(rules.clean_name("HOT! Amazon Basics 4-Pack T-Shirts ONLY $8 (Reg. $20)"),
                          "Amazon Basics 4-Pack T-Shirts")
+        self.assertEqual(rules.clean_name("Triple Savings! Presto Paper Towels for $16"), "Presto Paper Towels")
         self.assertEqual(rules.clean_name("Amazon · Sony WH-1000XM5 Headphones for $199 + free shipping"),
                          "Sony WH-1000XM5 Headphones")
         self.assertEqual(rules.clean_name("Get a FREE Dove Body Wash Sample by Mail!"), "Dove Body Wash Sample")

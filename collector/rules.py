@@ -112,7 +112,8 @@ def clean_name(title):
     """Turn a shouty headline into a plain item name."""
     t = strip_html(title)
     t = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", t)
-    # "Amazon · Thing" or "HOT! Thing"
+    # Drop shouted lead-ins like "Triple Savings!" then "Amazon · Thing".
+    t = re.sub(r"^[^!]{0,30}!+\s*(?=\S{3})", "", t)
     t = re.sub(r"^[\w .'&]{2,25}\s*[·|]\s*", "", t)
     t = re.sub(r"^\s*(expired|hot|wow|run|rare|free after [\w ]+?)\s*[!:\-–—*]+\s*", "", t, flags=re.I)
     t = re.sub(r"^\s*(get\s+(a\s+|an\s+|your\s+)?)?(possible\s+)?free\s+(sample\s+(of\s+)?)?", "", t, flags=re.I)
