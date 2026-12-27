@@ -97,9 +97,10 @@ class Extras(unittest.TestCase):
         self.assertEqual(rules.parse_penny_list(page), [("Hot Fries, 2 oz", "028400778558")])
 
     def test_gleam_links(self):
-        page = '<h3>Win VR Glasses</h3><p>$500</p><a href="https://gleam.io/W2KXd/vr">Enter</a>'
+        page = ('<a href="/giveaways/vr/"><img src="https://x.io/a.jpg" alt="Win VR Glasses"></a><p>$500</p>'
+                '<a href="https://wn.nr/abc">Enter</a>')
         got = rules.parse_gleam_links(page)[0]
-        self.assertEqual((got["title"], got["value"]), ("Win VR Glasses", 500))
+        self.assertEqual((got["title"], got["value"], got["url"]), ("Win VR Glasses", 500, "https://wn.nr/abc"))
 
     def test_store_pickup_is_not_free(self):
         self.assertFalse(rules.parse_instore("Santa Hats $5 + Free Store Pickup at Kohl's", ""))

@@ -340,6 +340,9 @@ def parse_instore(title, body):
     text = head + ". " + strip_html(body)[:400]
     if not re.search(r"\bfree\b", head, re.I) or SCAM.search(text):
         return False
+    # "$30 + free pickup" or "gift card with $100 purchase" is paying, not free.
+    if re.search(r"\$\d[\d.,]*\s*(\+|or more)|\bwith \$\d|\bpurchase\b|free (entrance|admission) days", head, re.I):
+        return False
     if re.search(r"\b(trial|printable|guide|ideas|checklist|how to|round[- ]?up|freebies|deals|buy one|get one|bogo|"
                  r"after (ibotta|rakuten|fetch|cash ?back|rebate)|just pay|with (a |any )?purchase|w/ purchase|sweeps\w*|giveaway|win|by mail|online only|months?|app download)\b",
                  head, re.I):
@@ -392,21 +395,25 @@ def page_image(page):
 
 
 def parse_gleam_links(page):
-    """Cards that link to a gleam.io entry page: take the heading and picture just before each link."""
-    out, last = {}, 0
-    for m in re.finditer(r'<a[^>]+href=["\'](https://(?:www\.)?gleam\.io/(?!giveaways/?["\'])[^"\']+)["\']', page):
-        url = html.unescape(m.group(1))
-        card = page[max(last, m.start() - 2500):m.start()]
-        last = m.end()
-        heads = re.findall(r"<h[2-4][^>]*>([\s\S]*?)</h[2-4]>", card)
-        title = strip_html(heads[-1]) if heads else ""
-        if len(title) < 6 or url in out:
-            continue
-        pictures = re.findall(r"<img\b[^>]*>", card)
-        value = re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", strip_html(card))
-        out[url] = {"url": url, "title": title[:90], "img": first_image(pictures[-1]) if pictures else None,
-                    "value": money(value[-1]) if value else None}
-    return list(out.values())
+    """A Gleam-only listing page: each card has its own title link and an Enter link to the sponsor."""
+    cards, current = {}, None
+    for m in re.finditer(r'<a\b[^>]*?\shref=["\']([^"\']+)["\'][^>]*>([\s\S]*?)</a>', page):
+        link, inner = html.unescape(m.group(1)), m.group(2)
+        own = re.match(r"(?:https://(?:www\.)?gleamgiveaways\.com)?/giveaways/([\w-]+)/?$", link)
+        if own:
+            current = cards.setdefault(own.group(1), {"page": "https://gleamgiveaways.com/giveaways/%s/" % own.group(1),
+                                                      "title": "", "url": None, "img": None, "value": None})
+            alt = re.search(r'<img[^>]+alt=["\']([^"\']+)', inner)
+            text = strip_html(inner) or (html.unescape(alt.group(1)) if alt else "")
+            if len(text) >= 6 and not re.match(r"(?i)(view|enter|details|read more)", text):
+                current["title"] = current["title"] or text[:90]
+            current["img"] = current["img"] or first_image(inner)
+        elif current and not current["url"] and link.startswith("https://") and \
+                (re.match(r"(?i)\W*enter\b", strip_html(inner)) or re.match(r"https://(gleam\.io|wn\.nr)/", link)):
+            current["url"] = link
+            value = re.search(r"\$(\d[\d,]*(?:\.\d\d)?)", strip_html(page[max(0, m.start() - 600):m.start()]))
+            current["value"] = money(value.group(1)) if value else None
+    return [dict(c, url=c["url"] or c["page"]) for c in cards.values() if c["title"]]
 
 
 def coupon_name(title):

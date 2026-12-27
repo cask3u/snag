@@ -212,7 +212,8 @@ def from_rss(src, trusted, known):
         recent = not common["posted"] or datetime.fromisoformat(common["posted"]) > NOW - timedelta(days=21)
         text = title + " " + plain[:900]
         code = rules.find_code(text)
-        if code and recent and not rules.PRIVATE_CODE.search(text):
+        if code and recent and not rules.PRIVATE_CODE.search(text) and \
+                not re.search(r"(?i)\bbuy (one|1|two|2)\b|\bbogo\b|gift card deals", title):
             price = re.search(r"\$(\d[\d,]*(?:\.\d\d)?)(?![\d,]|\.\d)(?!\s*off)", title)
             out.append(make("coupon", rules.coupon_name(title), link, src["name"], code=code, img=entry["img"],
                             price=rules.money(price.group(1)) if price else None,
