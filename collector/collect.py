@@ -106,17 +106,57 @@ def make(tab, name, url, source, **extra):
     return item
 
 
-def outbound_link(page_url, trusted):
-    """Listing sites link to their own post; look there for a link to a sponsor we recognise."""
-    try:
-        page = fetch(page_url).decode("utf-8", "replace")
-    except Exception:
-        return None
-    for link in re.findall(r'href=["\'](https?://[^"\']+)["\']', page):
+def article_of(page):
+    """Only the post itself, so a site's menu links aren't read as entry rules."""
+    m = re.search(r"<article[\s\S]*?</article>", page, re.I) or \
+        re.search(r'class="[^"]*entry-content[^"]*"[\s\S]*?(?=<footer|id="comments"|class="[^"]*related)', page, re.I)
+    return m.group(0) if m else ""
+
+
+def entry_link(article, page_url, trusted):
+    """The sponsor's own entry page, if the post links to it."""
+    own = urlparse(page_url).netloc
+    options = []
+    for link, label in re.findall(r'<a[^>]+href=["\'](https?://[^"\']+)["\'][^>]*>([\s\S]*?)</a>', article, re.I):
         link = link.replace("&amp;", "&")
-        if rules.sponsor_trust(link, trusted) and not re.search(r"amazon\.com|walmart\.com|target\.com", link):
+        host = urlparse(link).netloc
+        if host == own or not rules.safe_link(link) or \
+                re.search(r"(facebook|twitter|x|pinterest|instagram|google|whatsapp)\.com$", host):
+            continue
+        if rules.sponsor_trust(link, trusted):
             return link
-    return None
+        if re.search(r"enter|sweepstakes|giveaway|contest", rules.strip_html(label), re.I):
+            options.append(link)
+    return options[0] if options else None
+
+
+def giveaway_details(item, summary, trusted):
+    """Read the listing and the sponsor's page for rules, value, end date and entry steps."""
+    text = summary
+    try:
+        article = article_of(fetch(item["url"]).decode("utf-8", "replace"))
+    except Exception:
+        article = ""
+    text += " " + rules.strip_html(article)[:4000]
+    official = entry_link(article, item["url"], trusted)
+    rules_page = ""
+    if official:
+        item["url"] = official
+        item["direct"] = True
+        item["verified"] = rules.sponsor_trust(official, trusted)
+        try:
+            rules_page = rules.strip_html(fetch(official).decode("utf-8", "replace"))[:20000]
+        except Exception:
+            pass
+    both = text + " " + rules_page
+    if rules.SCAM.search(text):
+        return None
+    item["rules"] = bool(re.search(r"official rules", both, re.I) and re.search(r"no purchase (is )?necessary", both, re.I))
+    item["needs"] = rules.entry_requirements(text)
+    item["easy"] = rules.is_easy(item["needs"])
+    item["value"] = item["value"] or rules.parse_value(both)
+    item["ends"] = rules.parse_end(both, NOW)
+    return item
 
 
 def from_rss(src, trusted, known):
@@ -127,35 +167,37 @@ def from_rss(src, trusted, known):
         if not rules.safe_link(link):
             continue
         plain = rules.strip_html(body)
-        name = rules.clean_name(title)
+        giveaway = src["kind"] == "giveaways"
+        name = rules.plain_title(title) if giveaway else rules.clean_name(title)
         if len(name) < 4 or rules.SCAM.search(title + " " + plain[:600]):
             continue
         common = {"posted": iso(entry["date"])}
-        if src["kind"] == "giveaways":
-            if re.search(r"\b(winners? (announced|list)|expired|ended|how to|guide|round[- ]?up)\b", title, re.I):
+        if giveaway:
+            if not re.search(r"sweep|giveaway|contest|win\b|instant", title + " " + plain[:400], re.I) or \
+                    re.search(r"\b(winners? (announced|list)|expired|how to|guide|round[- ]?up)\b", title, re.I):
                 continue
-            needs = rules.entry_requirements(plain)
-            item = make("giveaway", name, link, src["name"], needs=needs, easy=rules.is_easy(needs),
-                        value=rules.parse_value(title + " " + plain), verified=False, **common)
+            item = make("giveaway", name, link, src["name"], value=rules.parse_value(title + " " + plain),
+                        verified=False, rules=False, easy=False, flags=[], **common)
             if re.search(r"instant win", title + plain, re.I):
-                item["flags"] = ["Instant win"]
+                item["flags"].append("Instant win")
             if re.search(r"\bdaily\b", title + plain, re.I):
-                item.setdefault("flags", []).append("Enter daily")
+                item["flags"].append("Enter daily")
             old = known.get(item["id"])
-            if old and old.get("verified"):
-                item.update(url=old["url"], verified=True)
-            elif not old and lookups < 25:
+            if old:
+                for key in ("url", "direct", "verified", "rules", "needs", "easy", "value", "ends"):
+                    if key in old:
+                        item[key] = old[key]
+            elif lookups < 40:
                 lookups += 1
-                official = outbound_link(link, trusted)
-                if official:
-                    item.update(url=official, verified=True)
-            out.append(item)
+                item = giveaway_details(item, plain, trusted)
+            if item:
+                out.append(item)
             continue
 
         free = rules.parse_freebie(title, body)
-        if free and src["kind"] in ("freebies", "deals"):
-            if src["kind"] == "deals" and not re.search(r"\bfree\b", title, re.I):
-                free = None
+        # On deal sites, only trust a headline that leads with "free".
+        if src["kind"] == "deals" and free and not re.search(r"^\W*(\w+ · )?free\b|free after", title, re.I):
+            free = None
         if free:
             flags = {"shipping": ["Just pay shipping"], "cashback": ["Free after cashback"]}.get(free, [])
             out.append(make("free", name, link, src["name"], freeType=free, flags=flags,
@@ -165,7 +207,8 @@ def from_rss(src, trusted, known):
         deal = rules.parse_deal(title, body)
         if deal:
             out.append(make("deal", name, link, src["name"], needs=rules.find_requirements(title + " " + plain[:900]),
-                            category=rules.find_category(name, " ".join(entry["tags"])), **deal, **common))
+                            category=rules.find_category(name, " ".join(entry["tags"])),
+                            flags=rules.condition_flags(title), **deal, **common))
     return out
 
 
@@ -173,7 +216,7 @@ def from_gamerpower():
     data = json.loads(fetch("https://www.gamerpower.com/api/giveaways"))
     out = []
     for g in data:
-        if g.get("status") != "Active" or g.get("type") not in ("Game", "DLC", "Early Access"):
+        if g.get("status") != "Active" or g.get("type") not in ("Game", "DLC"):
             continue
         worth = re.search(r"\d+(\.\d+)?", g.get("worth") or "")
         name = re.sub(r"\s*\((?!DLC)[^)]*\)|\s+(Giveaway|Key)\b", "", g.get("title", "")).strip()
@@ -231,7 +274,12 @@ def from_shopify(store):
             if re.search(r"gift ?card|sample|mystery|bundle|warranty|insurance", title, re.I):
                 continue
             category = rules.find_category(title, p.get("product_type", ""))
-            out.append(make("deal", rules.clean_name(title) or title, f"{base}/products/{p['handle']}",
+            kind = (p.get("product_type") or "").strip()
+            name = rules.clean_name(title) or title
+            # "Tini Time" means nothing on its own, so say what it is.
+            if 2 < len(kind) < 25 and re.search(r"[a-z]", kind) and kind.rstrip("s").lower() not in name.lower():
+                name = f"{name} ({kind})"
+            out.append(make("deal", name, f"{base}/products/{p['handle']}",
                             store["brand"] + " store", brand=store["brand"],
                             category=store["category"] if category == "Other" else category,
                             price=price, was=was, percent=percent, saved=round(was - price, 2),
@@ -247,12 +295,15 @@ def merge(old_items, fresh, now=NOW):
     """Keep first-seen dates, carry items briefly after a source drops them, and expire the rest."""
     old = {i["id"]: i for i in old_items}
     merged = {}
+    sources = {i.get("source") for i in old_items}
     stamp = now.isoformat(timespec="seconds")
     for item in fresh:
         if item["id"] in merged:
             continue
         prev = old.get(item["id"], {})
-        item["seen"] = prev.get("seen") or item.get("posted") or stamp
+        # A source read for the first time is existing stock, not news.
+        fallback = stamp if item.get("source") in sources else (now - timedelta(days=2)).isoformat(timespec="seconds")
+        item["seen"] = prev.get("seen") or item.get("posted") or fallback
         item["last"] = stamp
         item.pop("posted", None)
         merged[item["id"]] = item

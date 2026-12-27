@@ -13,16 +13,21 @@ const FILTERS = {
     toggle: {
       open: ["No code or membership", (i) => !i.needs.length],
       firm: ["No estimates", (i) => !i.basis.startsWith("estimated")],
+      noStore: ["Hide brand-store sales", (i) => !i.source.endsWith(" store")],
     },
   },
   free: {
     one: { kind: [["", "All"], ["free", "Totally free"], ["shipping", "Just pay shipping"], ["cashback", "After cashback"]] },
-    toggle: { open: ["No sign-up or app", (i) => !i.needs.length] },
+    toggle: {
+      open: ["No sign-up or app", (i) => !i.needs.length],
+      noGames: ["Hide games", (i) => i.category !== "Games"],
+    },
   },
   giveaway: {
     one: {},
     toggle: {
       legit: ["Verified sponsor", (i) => i.verified],
+      rules: ["Has official rules", (i) => i.verified || i.rules],
       easy: ["Easy entry", (i) => i.easy],
       valued: ["Value listed", (i) => i.value != null],
     },
@@ -118,6 +123,8 @@ function card(i) {
   const tags = el("div", "tags");
   if (i.tab === "giveaway") {
     tags.append(el("span", i.verified ? "tag ok" : "tag warn", i.verified ? "Verified sponsor" : "Not verified"));
+    if (i.rules) tags.append(el("span", "tag ok", "Has official rules"));
+    if (!i.direct) tags.append(el("span", "tag", "Link opens a listing page"));
     if (i.easy) tags.append(el("span", "tag ok", "Easy entry"));
   }
   for (const flag of i.flags || []) tags.append(el("span", "tag warn", flag));
@@ -190,6 +197,7 @@ function showInfo() {
   box.replaceChildren(close,
     el("h2", "", "What the labels mean"),
     el("p", "", "Verified sponsor: the entry link goes to a company or government site on Snag's trusted list. It doesn't mean Snag checked the rules."),
+    el("p", "", "Has official rules: the pages mention official rules and no purchase necessary. That's a good sign, not proof."),
     el("p", "", "The line under each price says what the crossed-out number is compared against. Always check the final price at checkout."),
     el("p", "", "Never pay a fee to claim a prize, and never give a bank or Social Security number to enter."),
     el("h2", "", "Sources in the last update"), list, credit, unhide);

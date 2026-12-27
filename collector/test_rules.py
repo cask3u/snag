@@ -22,6 +22,9 @@ class Deals(unittest.TestCase):
                       "Up to 70% off sale from $5", "Galaxy S26 $99 w/ new line", "Shirt $5 w/ purchase of $50"]:
             self.assertIsNone(rules.parse_deal(title, "Reg. $100"), title)
 
+    def test_off_amount_is_not_the_price(self):
+        self.assertIsNone(rules.parse_deal("AirPods Max ($150 off)", "Reg. $249"))
+
     def test_no_original_price_means_no_deal(self):
         self.assertIsNone(rules.parse_deal("Nice Lamp for $15", "A lamp."))
 
@@ -34,7 +37,8 @@ class Freebies(unittest.TestCase):
 
     def test_not_free(self):
         for title in ["FREE Donut at Dunkin", "Lamp $10 + free shipping", "Free gift with purchase",
-                      "Win a TV Sweepstakes - free to enter", "Free Robux"]:
+                      "Win a TV Sweepstakes - free to enter", "Free Robux", "Charger $9 + Free Shipping w/ Prime or on $35+",
+                      "BPA-Free Bottle", "Select Walmart Stores: Free Cereal"]:
             self.assertIsNone(rules.parse_freebie(title, ""), title)
 
 
@@ -57,6 +61,14 @@ class Giveaways(unittest.TestCase):
     def test_trust(self):
         self.assertTrue(rules.sponsor_trust("https://win.pepsi.com/x", ["pepsi.com"]))
         self.assertFalse(rules.sponsor_trust("https://pepsi.com.evil.io/x", ["pepsi.com"]))
+
+
+class Dates(unittest.TestCase):
+    def test_end_date(self):
+        today = datetime(2026, 12, 26, tzinfo=timezone.utc)
+        self.assertTrue(rules.parse_end("Sweepstakes ends January 5.", today).startswith("2027-01-05"))
+        self.assertTrue(rules.parse_end("Enter through 12/31/26", today).startswith("2026-12-31"))
+        self.assertIsNone(rules.parse_end("No date here", today))
 
 
 class Merge(unittest.TestCase):

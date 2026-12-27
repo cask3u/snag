@@ -1,44 +1,282 @@
 {
   "_help": "Every place Snag pulls from. Set \"on\": false to turn one off. kind: deals | freebies | giveaways (for rss).",
   "rss": [
-    {"name": "DealNews", "kind": "deals", "on": true, "url": "https://www.dealnews.com/?rss=1&sort=time"},
-    {"name": "DealNews", "kind": "deals", "on": true, "url": "https://www.dealnews.com/?rss=1&sort=hotness"},
-    {"name": "DealNews", "kind": "deals", "on": true, "url": "https://www.dealnews.com/f1682/Staff-Pick/?rss=1"},
-    {"name": "Slickdeals", "kind": "deals", "on": true, "url": "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1"},
-    {"name": "9to5Toys", "kind": "deals", "on": true, "url": "https://9to5toys.com/feed/"},
-    {"name": "FreeStuffTimes", "kind": "freebies", "on": true, "url": "https://www.freestufftimes.com/feed/"},
-    {"name": "Freebie Shark", "kind": "freebies", "on": true, "url": "https://www.freebieshark.com/feed/"},
-    {"name": "Yo! Free Samples", "kind": "freebies", "on": true, "url": "https://yofreesamples.com/feed/"},
-    {"name": "FreeStuffTimes", "kind": "giveaways", "on": true, "url": "https://www.freestufftimes.com/contests/feed/"},
-    {"name": "Sweepstakes Fanatics", "kind": "giveaways", "on": true, "url": "https://sweepstakesfanatics.com/feed/"}
+    {
+      "name": "DealNews",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.dealnews.com/?rss=1&sort=time"
+    },
+    {
+      "name": "DealNews",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.dealnews.com/?rss=1&sort=hotness"
+    },
+    {
+      "name": "DealNews",
+      "kind": "deals",
+      "on": true,
+      "url": "https://www.dealnews.com/f1682/Staff-Pick/?rss=1"
+    },
+    {
+      "name": "Slickdeals",
+      "kind": "deals",
+      "on": true,
+      "url": "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1"
+    },
+    {
+      "name": "FreeStuffTimes",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.freestufftimes.com/feed/"
+    },
+    {
+      "name": "Freebie Shark",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.freebieshark.com/feed/"
+    },
+    {
+      "name": "Yo! Free Samples",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://yofreesamples.com/feed/"
+    },
+    {
+      "name": "FreeStuffTimes",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://www.freestufftimes.com/contests/feed/"
+    },
+    {
+      "name": "Sweepstakes Fanatics",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://sweepstakesfanatics.com/feed/"
+    },
+    {
+      "name": "Money Saving Mom",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://moneysavingmom.com/category/freebies/feed/"
+    },
+    {
+      "name": "The Freebie Guy",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://thefreebieguy.com/feed/"
+    },
+    {
+      "name": "Hunt4Freebies",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://hunt4freebies.com/feed/"
+    },
+    {
+      "name": "FreeFlys",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.freeflys.com/feed/"
+    },
+    {
+      "name": "Free Stuff Finder",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.freestufffinder.com/feed/"
+    },
+    {
+      "name": "I Crave Freebies",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://www.icravefreebies.com/feed/"
+    },
+    {
+      "name": "Slickdeals",
+      "kind": "freebies",
+      "on": true,
+      "url": "https://slickdeals.net/newsearch.php?q=free&searcharea=deals&searchin=first&rss=1"
+    },
+    {
+      "name": "Sweetie's Sweeps",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://sweetiessweeps.com/feed/"
+    },
+    {
+      "name": "Sweepstakes Lovers",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://www.sweepstakeslovers.com/feed/"
+    },
+    {
+      "name": "Freebie Shark",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://www.freebieshark.com/category/sweepstakes/feed/"
+    },
+    {
+      "name": "Giveaway Frenzy",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://www.giveawayfrenzy.com/feed/"
+    },
+    {
+      "name": "The Freebie Guy",
+      "kind": "giveaways",
+      "on": true,
+      "url": "https://thefreebieguy.com/category/sweepstakes/feed/"
+    }
   ],
   "gamerpower": true,
   "cheapshark": true,
   "shopify": [
-    {"brand": "Allbirds", "domain": "www.allbirds.com", "category": "Shoes"},
-    {"brand": "Chubbies", "domain": "www.chubbiesshorts.com", "category": "Clothing"},
-    {"brand": "Taylor Stitch", "domain": "www.taylorstitch.com", "category": "Clothing"},
-    {"brand": "Gymshark", "domain": "www.gymshark.com", "category": "Clothing"},
-    {"brand": "True Classic", "domain": "www.trueclassictees.com", "category": "Clothing"},
-    {"brand": "Girlfriend Collective", "domain": "girlfriend.com", "category": "Clothing"},
-    {"brand": "Steve Madden", "domain": "www.stevemadden.com", "category": "Shoes"},
-    {"brand": "Rothy's", "domain": "rothys.com", "category": "Shoes"},
-    {"brand": "ColourPop", "domain": "colourpop.com", "category": "Beauty"},
-    {"brand": "Kylie Cosmetics", "domain": "kyliecosmetics.com", "category": "Beauty"},
-    {"brand": "Brooklinen", "domain": "www.brooklinen.com", "category": "Home"},
-    {"brand": "Ruggable", "domain": "ruggable.com", "category": "Home"},
-    {"brand": "Our Place", "domain": "fromourplace.com", "category": "Home"},
-    {"brand": "Nomad", "domain": "nomadgoods.com", "category": "Tech"},
-    {"brand": "dbrand", "domain": "dbrand.com", "category": "Tech"},
-    {"brand": "Peak Design", "domain": "www.peakdesign.com", "category": "Tech"}
+    {
+      "brand": "Allbirds",
+      "domain": "www.allbirds.com",
+      "category": "Shoes"
+    },
+    {
+      "brand": "Taylor Stitch",
+      "domain": "www.taylorstitch.com",
+      "category": "Clothing"
+    },
+    {
+      "brand": "True Classic",
+      "domain": "www.trueclassictees.com",
+      "category": "Clothing"
+    },
+    {
+      "brand": "Girlfriend Collective",
+      "domain": "girlfriend.com",
+      "category": "Clothing"
+    },
+    {
+      "brand": "Steve Madden",
+      "domain": "www.stevemadden.com",
+      "category": "Shoes"
+    },
+    {
+      "brand": "Rothy's",
+      "domain": "rothys.com",
+      "category": "Shoes"
+    },
+    {
+      "brand": "ColourPop",
+      "domain": "colourpop.com",
+      "category": "Beauty"
+    },
+    {
+      "brand": "Kylie Cosmetics",
+      "domain": "kyliecosmetics.com",
+      "category": "Beauty"
+    },
+    {
+      "brand": "Brooklinen",
+      "domain": "www.brooklinen.com",
+      "category": "Home"
+    },
+    {
+      "brand": "Our Place",
+      "domain": "fromourplace.com",
+      "category": "Home"
+    },
+    {
+      "brand": "Chubbies",
+      "domain": "www.chubbies.com",
+      "category": "Clothing"
+    },
+    {
+      "brand": "Tentree",
+      "domain": "www.tentree.com",
+      "category": "Clothing"
+    },
+    {
+      "brand": "Cotopaxi",
+      "domain": "www.cotopaxi.com",
+      "category": "Outdoors"
+    },
+    {
+      "brand": "Spigen",
+      "domain": "www.spigen.com",
+      "category": "Tech"
+    },
+    {
+      "brand": "Ugreen",
+      "domain": "us.ugreen.com",
+      "category": "Tech"
+    },
+    {
+      "brand": "MVMT",
+      "domain": "www.mvmt.com",
+      "category": "Accessories"
+    },
+    {
+      "brand": "Blenders",
+      "domain": "www.blenderseyewear.com",
+      "category": "Accessories"
+    },
+    {
+      "brand": "Ridge",
+      "domain": "ridge.com",
+      "category": "Accessories"
+    }
   ],
   "trusted_sponsor_domains": [
-    "pepsi.com", "coca-cola.com", "us.coca-cola.com", "mtndew.com", "drpepper.com", "doritos.com", "fritolay.com", "tostitos.com",
-    "kelloggs.com", "generalmills.com", "nestle.com", "hersheys.com", "mms.com", "kraftheinz.com", "pg.com", "pgeveryday.com",
-    "unilever.com", "loreal.com", "marlboro.com", "budweiser.com", "budlight.com", "millerlite.com", "coorslight.com",
-    "hgtv.com", "foodnetwork.com", "diynetwork.com", "pch.com", "omaze.com", "nbc.com", "cbs.com", "bravotv.com",
-    "walmart.com", "target.com", "amazon.com", "bestbuy.com", "homedepot.com", "lowes.com", "costco.com", "kroger.com",
-    "walgreens.com", "cvs.com", "sephora.com", "ulta.com", "rei.com", "dickssportinggoods.com", "gamestop.com",
-    "microsoft.com", "xbox.com", "playstation.com", "nintendo.com", "samsung.com", "lg.com", "sony.com", "intel.com", "nvidia.com"
+    "pepsi.com",
+    "coca-cola.com",
+    "us.coca-cola.com",
+    "mtndew.com",
+    "drpepper.com",
+    "doritos.com",
+    "fritolay.com",
+    "tostitos.com",
+    "kelloggs.com",
+    "generalmills.com",
+    "nestle.com",
+    "hersheys.com",
+    "mms.com",
+    "kraftheinz.com",
+    "pg.com",
+    "pgeveryday.com",
+    "unilever.com",
+    "loreal.com",
+    "marlboro.com",
+    "budweiser.com",
+    "budlight.com",
+    "millerlite.com",
+    "coorslight.com",
+    "hgtv.com",
+    "foodnetwork.com",
+    "diynetwork.com",
+    "pch.com",
+    "omaze.com",
+    "nbc.com",
+    "cbs.com",
+    "bravotv.com",
+    "walmart.com",
+    "target.com",
+    "amazon.com",
+    "bestbuy.com",
+    "homedepot.com",
+    "lowes.com",
+    "costco.com",
+    "kroger.com",
+    "walgreens.com",
+    "cvs.com",
+    "sephora.com",
+    "ulta.com",
+    "rei.com",
+    "dickssportinggoods.com",
+    "gamestop.com",
+    "microsoft.com",
+    "xbox.com",
+    "playstation.com",
+    "nintendo.com",
+    "samsung.com",
+    "lg.com",
+    "sony.com",
+    "intel.com",
+    "nvidia.com"
   ]
 }

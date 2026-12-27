@@ -31,3 +31,4 @@ Sources, stores and trusted sponsors are listed in `collector/sources.json`.
 - Instagram, TikTok, Facebook, X: no free, permitted way to read them automatically.
 - Reddit: closed anonymous feed access in late 2026.
 - Hip2Save: its site says its content can't be reused without written permission.
+- Any site whose robots.txt or block page says no automated reading.

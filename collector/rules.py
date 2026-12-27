@@ -15,7 +15,7 @@ NOT_REAL = re.compile(
 
 IN_STORE = re.compile(
     r"\b(in[- ]store|in stores|at participating|drive[- ]thru|dine[- ]in|restaurant|dunkin|starbucks|mcdonald'?s|"
-    r"wendy'?s|taco bell|chick-fil-a|burger king|krispy kreme|ihop|denny'?s|7-eleven|library event|kids workshop|"
+    r"select ([\w']+ )?stores|b&m|wendy'?s|taco bell|chick-fil-a|burger king|krispy kreme|ihop|denny'?s|7-eleven|library event|kids workshop|"
     r"admission|museum day|at your local)\b", re.I)
 
 SCAM = re.compile(
@@ -28,6 +28,7 @@ HYPE = re.compile(
     r"premium quality|high quality)\b[!:]*", re.I)
 
 CATEGORIES = [
+    ("Accessories", r"\b(bag|tote|wallet|backpack|sunglasses|watch band|purse|clutch)\b"),
     ("Games", r"\b(game|steam|xbox|playstation|ps5|nintendo|dlc|epic games|gog)\b"),
     ("Tech", r"\b(tv|laptop|monitor|headphones?|earbuds?|speaker|phone|iphone|ipad|tablet|charger|usb|ssd|router|camera|"
              r"smart ?watch|keyboard|mouse|power bank|projector|drone|cable|computer|software|app)\b"),
@@ -54,7 +55,7 @@ BRANDS = [
     "Yeti", "DeWalt", "Milwaukee", "Ryobi", "Craftsman", "Makita", "Nike", "Adidas", "Puma", "Reebok", "Crocs",
     "Skechers", "New Balance", "Under Armour", "Levi's", "Columbia", "The North Face", "Carhartt", "Hanes",
     "Champion", "Lego", "Barbie", "Nerf", "Hasbro", "Mattel", "Pokemon", "Olaplex", "CeraVe", "Maybelline", "e.l.f.",
-    "Philips", "Oral-B", "Gillette", "Braun", "Waterpik", "Tide", "Bounty", "Charmin", "Purina", "Pampers",
+    "Philips", "Insignia", "Edifier", "HexClad", "Baseus", "Lisen", "Otterbox", "Bialetti", "EcoFlow", "Oral-B", "Gillette", "Braun", "Waterpik", "Tide", "Bounty", "Charmin", "Purina", "Pampers",
 ]
 
 BLOCKED_LINK_HOSTS = ("bit.ly", "tinyurl.com", "t.me", "cutt.ly", "rb.gy")
@@ -97,10 +98,13 @@ def clean_name(title):
 
 
 def find_brand(name):
+    subject = re.split(r"\b(?:for|compatible with)\b", name, maxsplit=1, flags=re.I)[0]
+    found = []
     for b in BRANDS:
-        if re.search(r"(?<![\w.])" + re.escape(b) + r"(?![\w])", name, re.I):
-            return b
-    return ""
+        m = re.search(r"(?<![\w.])" + re.escape(b) + r"(?![\w])", subject, re.I)
+        if m:
+            found.append((m.start(), b))
+    return min(found)[1] if found else ""
 
 
 def find_category(name, extra=""):
@@ -137,7 +141,7 @@ def parse_deal(title, body):
     text = head + ". " + strip_html(body)[:900]
     if NOT_REAL.search(head) or IN_STORE.search(head):
         return None
-    m = re.search(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)(?!\s?(?:off|%|\+? ?shipping))", head, re.I)
+    m = re.search(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)(?![\d,]|\.\d)(?!\s?(?:off|%|\+? ?shipping))", head, re.I)
     if not m:
         return None
     price = money(m.group(1))
@@ -177,9 +181,9 @@ def parse_freebie(title, body):
     text = head + ". " + strip_html(body)[:700]
     if IN_STORE.search(text) or SCAM.search(text):
         return None
-    if re.search(r"\bfree\s+([\w-]+\s+)?(shipping|delivery|returns)\b", head, re.I) and \
-            len(re.findall(r"\bfree\b", head, re.I)) == 1:
-        return None
+    # Ignore "free shipping", "BPA-free" and so on before looking for the word "free".
+    head = re.sub(r"[\w]+-free\b|\bfree\s+([\w-]+\s+)?(shipping|delivery|returns|s&h|s/h|store pickup|pickup)\b",
+                  " ", head, flags=re.I)
     if re.search(r"(with|w/)( any| a)? purchase|when you (buy|spend)|buy \w+,? get|bogo|free trial|sweepstakes|giveaway|"
                  r"instant win", head, re.I):
         return None
@@ -239,3 +243,37 @@ def safe_link(link):
     p = urlparse(link or "")
     host = (p.hostname or "").lower()
     return p.scheme in ("http", "https") and bool(host) and host not in BLOCKED_LINK_HOSTS
+
+
+def condition_flags(title):
+    for label, pattern in [("Open-box", r"open[- ]box"), ("Refurbished", r"\brefurb"), ("Used", r"\b(pre-owned|used)\b")]:
+        if re.search(pattern, title, re.I):
+            return [label]
+    return []
+
+
+def plain_title(title):
+    """Giveaway titles: keep the whole prize, drop only the noise."""
+    t = re.sub(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F]", "", strip_html(title))
+    t = re.sub(r"^\s*(enter to )?win\s+(a |an |the |1 of \d+ )?", "", t, flags=re.I).strip(" -–—:!")
+    return (t[:1].upper() + t[1:])[:90]
+
+
+def parse_end(text, today):
+    """End date (ISO) if the text clearly states one."""
+    months = "january february march april may june july august september october november december".split()
+    lead = r"(?:ends?|ending|through|until|closes?|deadline|expires?|no later than)\b[^.\d]{0,30}?"
+    m = re.search(lead + r"\b(" + "|".join(months) + r")\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(20\d\d))?", text, re.I)
+    if m:
+        month, day, year = months.index(m.group(1).lower()) + 1, int(m.group(2)), m.group(3)
+    else:
+        m = re.search(lead + r"\b(\d{1,2})/(\d{1,2})/(\d{2,4})", text, re.I)
+        if not m:
+            return None
+        month, day, year = int(m.group(1)), int(m.group(2)), m.group(3)
+    year = int(year) if year else today.year + (month < today.month - 1)
+    year += 2000 if year < 100 else 0
+    try:
+        return today.replace(year=year, month=month, day=day, hour=23, minute=59, second=0, microsecond=0).isoformat()
+    except ValueError:
+        return None
