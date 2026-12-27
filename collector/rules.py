@@ -49,10 +49,10 @@ CATEGORIES = [
 
 # Things that show up on freebie blogs but are not free items you can order online.
 NOT_A_FREEBIE = re.compile(
-    r"\b(walgreens|cvs|michaels|jcpenney|sheetz|casey'?s|pilot|flying j|supercuts|great clips|potbelly|sonic|arby'?s|"
+    r"\b(walgreens|cvs|michael'?s|jcpenney|sheetz|casey'?s|pilot|flying j|supercuts|great clips|potbelly|sonic|arby'?s|"
     r"dairy queen|panera|chipotle|subway|wawa|speedway|circle k|kroger|meijer|costco|sam'?s club|home depot|lowe'?s|"
     r"barnes|bass pro|cabela'?s|five below|workshop|craft event|kids club|donat\w+|santa|printable|checklist|how to|"
-    r"scheels|ikea|macy'?s|wendy'?s|smoothie king|red robin|kids eat|pottery barn|event|national park|guide|ideas|coupons?|homemade|watch|"
+    r"free (& |and )(gentle|clear)|video games|scheels|ikea|macy'?s|wendy'?s|smoothie king|red robin|kids eat|pottery barn|event|national park|guide|ideas|coupons?|homemade|watch|"
     r"trial|\d[- ]months?|subscription|buy one|get one|weekend|freebies|deals|round[- ]?up|gift card with|buy .{0,15}gift card|"
     r"every (day|week)|rewards|refer|sweeps|win)\b", re.I)
 
