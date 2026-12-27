@@ -128,12 +128,6 @@
       "url": "https://bensbargains.com/rss/"
     },
     {
-      "name": "Mojo Savings",
-      "kind": "deals",
-      "on": true,
-      "url": "https://www.mojosavings.com/feed/"
-    },
-    {
       "name": "Frugal Coupon Living",
       "kind": "deals",
       "on": true,
@@ -144,12 +138,6 @@
       "kind": "deals",
       "on": true,
       "url": "https://www.totallytarget.com/feed/"
-    },
-    {
-      "name": "Krazy Coupon Lady",
-      "kind": "deals",
-      "on": true,
-      "url": "https://thekrazycouponlady.com/feed"
     },
     {
       "name": "Money Saving Mom",
@@ -168,12 +156,6 @@
       "kind": "freebies",
       "on": true,
       "url": "https://www.totallyfreestuff.com/feed/"
-    },
-    {
-      "name": "Freebie Mom",
-      "kind": "freebies",
-      "on": true,
-      "url": "https://www.freebiemom.com/feed/"
     },
     {
       "name": "Infinite Sweeps",
@@ -321,5 +303,5 @@
     "nvidia.com"
   ],
   "penny_list": "https://thefreebieguy.com/dollar-general-penny-shopping-master-list/",
-  "gleam": true
+  "gleam_list": "https://gleamgiveaways.com/gleam-giveaways/"
 }

@@ -133,6 +133,8 @@ def entry_link(article, page_url, trusted):
             continue
         if rules.sponsor_trust(link, trusted):
             return link
+        if host.endswith("gleam.io"):
+            options.insert(0, link)
         if re.search(r"enter|sweepstakes|giveaway|contest", rules.strip_html(label), re.I):
             options.append(link)
     return options[0] if options else None
@@ -211,12 +213,14 @@ def from_rss(src, trusted, known):
         text = title + " " + plain[:900]
         code = rules.find_code(text)
         if code and recent and not rules.PRIVATE_CODE.search(text):
-            out.append(make("coupon", rules.plain_title(title), link, src["name"], code=code, img=entry["img"],
+            price = re.search(r"\$(\d[\d,]*(?:\.\d\d)?)(?![\d,]|\.\d)(?!\s*off)", title)
+            out.append(make("coupon", rules.coupon_name(title), link, src["name"], code=code, img=entry["img"],
+                            price=rules.money(price.group(1)) if price else None,
                             ends=rules.parse_end(text, NOW), **common))
         if src["kind"] == "coupons":
             continue
         if recent and rules.parse_instore(title, body):
-            out.append(make("instore", rules.plain_title(title), link, src["name"], img=entry["img"], flags=[],
+            out.append(make("instore", rules.instore_name(title), link, src["name"], img=entry["img"], flags=[],
                             needs=["Go in person"], ends=rules.parse_end(text, NOW), **common))
             continue
 
@@ -237,9 +241,6 @@ def from_rss(src, trusted, known):
             continue
         deal = rules.parse_deal(title, body)
         if deal:
-            picture = ((p.get("images") or [{}])[0].get("src") or "")
-            if picture:
-                picture += ("&" if "?" in picture else "?") + "width=240"
             out.append(make("deal", name, link, src["name"], needs=rules.find_requirements(title + " " + plain[:900]),
                             category=rules.find_category(name, " ".join(entry["tags"])),
                             flags=rules.condition_flags(title), code=code, img=entry["img"], **deal, **common))
@@ -313,6 +314,9 @@ def from_shopify(store):
             # "Tini Time" means nothing on its own, so say what it is.
             if 2 < len(kind) < 25 and re.search(r"[a-z]", kind) and kind.rstrip("s").lower() not in name.lower():
                 name = f"{name} ({kind})"
+            picture = ((p.get("images") or [{}])[0].get("src") or "")
+            if picture:
+                picture += ("&" if "?" in picture else "?") + "width=240"
             out.append(make("deal", name, f"{base}/products/{p['handle']}",
                             store["brand"] + " store", brand=store["brand"],
                             category=store["category"] if category == "Other" else category,
@@ -335,7 +339,8 @@ def from_store_codes(store):
         near = text[max(0, m.start() - 70):m.end() + 40]
         offer = re.search(r"(?i)(up to )?(\d+% off|\$\d+ off|free shipping)[^.!|]{0,30}?(?=\s+(with|w/|use|using|code)|[.!|])", near)
         if code and offer and not rules.PRIVATE_CODE.search(near):
-            out[code] = make("coupon", f"{offer.group(0).strip()} at {store['brand']}", base, store["brand"] + " store",
+            what = offer.group(0).strip()
+            out[code] = make("coupon", f"{what[:1].upper()}{what[1:]} at {store['brand']}", base, store["brand"] + " store",
                              code=code, brand=store["brand"], category=store["category"], posted=None)
     return list(out.values())
 
@@ -347,33 +352,16 @@ def from_penny_list(url):
             for name, upc in rules.parse_penny_list(page)]
 
 
-def from_gleam(known):
-    out, lookups = [], 0
-    for g in rules.parse_gleam(fetch("https://gleam.io/giveaways").decode("utf-8", "replace")):
-        url = "https://gleam.io/giveaways/" + g["id"]
-        ends = (NOW + timedelta(days=g["days"])).isoformat(timespec="seconds") if g["days"] else None
-        item = make("giveaway", g["title"], url, "Gleam", value=rules.parse_value(g["title"]), verified=False,
-                    rules=False, easy=False, direct=True, flags=["Gleam"], img=g["img"], ends=ends, posted=None,
+def from_gleam_list(url, known):
+    """Gleam refuses automated readers, so take the Gleam links another listing site publishes."""
+    out = []
+    for g in rules.parse_gleam_links(fetch(url).decode("utf-8", "replace")):
+        item = make("giveaway", g["title"], g["url"], "Gleam Giveaways", value=g["value"], verified=False, rules=False,
+                    easy=False, direct=True, flags=["Gleam"], img=g["img"], posted=None,
                     needs=["Enter on Gleam", "Usually social tasks"])
-        old = known.get(item["id"])
-        if old:
-            for key in ("img", "rules", "value"):
-                if old.get(key):
-                    item[key] = old[key]
-        elif lookups < 40:
-            lookups += 1
-            try:
-                page = fetch(url).decode("utf-8", "replace")
-                text = rules.strip_html(page)[:20000]
-                item["img"] = item.get("img") or rules.page_image(page)
-                item["rules"] = bool(re.search(r"official rules|terms (and|&) conditions", text, re.I)
-                                     and re.search(r"no purchase (is )?necessary", text, re.I))
-                item["value"] = item["value"] or rules.parse_value(text)
-            except Exception:
-                pass
         out.append(item)
     if not out:
-        raise RuntimeError("page loaded but no giveaways were recognised")
+        raise RuntimeError("page loaded but no Gleam links were found")
     return out
 
 
@@ -403,6 +391,8 @@ def merge(old_items, fresh, now=NOW):
         item["seen"] = prev.get("seen") or item.get("posted") or fallback
         item["last"] = stamp
         item.pop("posted", None)
+        if item.get("price") is None:
+            item.pop("price", None)
         if "img" not in item and "img" in prev:
             item["img"] = prev["img"]
         for key in ("code", "ends"):
@@ -436,8 +426,8 @@ def main():
     jobs += [(s["brand"] + " codes", lambda s=s: from_store_codes(s)) for s in cfg["shopify"]]
     if cfg.get("penny_list"):
         jobs.append(("Penny list", lambda: from_penny_list(cfg["penny_list"])))
-    if cfg.get("gleam"):
-        jobs.append(("Gleam", lambda: from_gleam(known)))
+    if cfg.get("gleam_list"):
+        jobs.append(("Gleam", lambda: from_gleam_list(cfg["gleam_list"], known)))
 
     fresh, report = [], []
     for label, job in jobs:

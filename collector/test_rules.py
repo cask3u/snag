@@ -1,3 +1,4 @@
+import json
 import unittest
 from datetime import datetime, timedelta, timezone
 
@@ -95,10 +96,37 @@ class Extras(unittest.TestCase):
         page = "<h3>Snacks</h3><ul><li>Hot Fries, 2 oz – UPC 028400778558</li></ul><h2>New Markdowns</h2><li>X 999999999999</li>"
         self.assertEqual(rules.parse_penny_list(page), [("Hot Fries, 2 oz", "028400778558")])
 
-    def test_gleam(self):
-        page = '<a href="/giveaways/W2KXd"><img src="https://x.io/a.jpg"><h3>Win VR Glasses</h3></a><span>4 days left</span>'
-        got = rules.parse_gleam(page)[0]
-        self.assertEqual((got["title"], got["days"], got["img"]), ("Win VR Glasses", 4, "https://x.io/a.jpg"))
+    def test_gleam_links(self):
+        page = '<h3>Win VR Glasses</h3><p>$500</p><a href="https://gleam.io/W2KXd/vr">Enter</a>'
+        got = rules.parse_gleam_links(page)[0]
+        self.assertEqual((got["title"], got["value"]), ("Win VR Glasses", 500))
+
+    def test_store_pickup_is_not_free(self):
+        self.assertFalse(rules.parse_instore("Santa Hats $5 + Free Store Pickup at Kohl's", ""))
+
+
+class Sources(unittest.TestCase):
+    """Run whole sources on made-up pages, so a coding slip can't silently empty the app."""
+
+    def setUp(self):
+        self.real = collect.fetch
+
+    def tearDown(self):
+        collect.fetch = self.real
+
+    def test_feed(self):
+        feed = ("<rss><channel><item><title>Anker Power Bank for $20 w/ code SAVE20NOW</title>"
+                "<link>https://a.example/1</link><description>Reg. $50.</description></item></channel></rss>")
+        collect.fetch = lambda url: feed.encode()
+        got = collect.from_rss({"name": "x", "kind": "deals", "url": "https://a.example/f"}, [], {})
+        self.assertEqual(sorted(i["tab"] for i in got), ["coupon", "deal"])
+
+    def test_store(self):
+        product = {"title": "Desk Lamp", "handle": "lamp", "product_type": "Lamps", "images": [{"src": "https://a.example/l.jpg"}],
+                   "variants": [{"available": True, "price": "20", "compare_at_price": "50"}]}
+        collect.fetch = lambda url: json.dumps({"products": [product]}).encode()
+        got = collect.from_shopify({"brand": "B", "domain": "a.example", "category": "Home"})
+        self.assertEqual(got[0]["img"], "https://a.example/l.jpg?width=240")
 
 
 class Merge(unittest.TestCase):

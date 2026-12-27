@@ -336,7 +336,7 @@ STORES = re.compile(
 
 def parse_instore(title, body):
     """A free thing you get by going somewhere in person."""
-    head = re.sub(r"[\w]+-free\b|\bfree\s+(shipping|delivery|returns|pickup)\b", " ", strip_html(title), flags=re.I)
+    head = re.sub(r"[\w]+-free\b|\bfree\s+(shipping|delivery|returns|(store |in[- ]store |curbside )?pick[- ]?up)\b", " ", strip_html(title), flags=re.I)
     text = head + ". " + strip_html(body)[:400]
     if not re.search(r"\bfree\b", head, re.I) or SCAM.search(text):
         return False
@@ -391,20 +391,30 @@ def page_image(page):
     return None
 
 
-def parse_gleam(page):
-    """Listings on gleam.io/giveaways: id, title, picture and days left."""
-    out = {}
-    pattern = r'<a[^>]+href=["\'](?:https://gleam\.io)?/giveaways/([A-Za-z0-9]{5})(?:[/?][^"\']*)?["\'][^>]*>([\s\S]*?)</a>'
-    for m in re.finditer(pattern, page):
-        key, inner = m.group(1), m.group(2)
-        got = out.setdefault(key, {"id": key, "title": "", "img": None, "days": None})
-        got["img"] = got["img"] or first_image(inner)
-        alt = re.search(r'<img[^>]+alt=["\']([^"\']{6,})', inner)
-        text = strip_html(inner)
-        left = re.search(r"(\d+)\s+(day|month)s?\s+left", text + " " + strip_html(page[m.end():m.end() + 200]), re.I)
-        if left:
-            got["days"] = int(left.group(1)) * (30 if left.group(2).lower() == "month" else 1)
-        text = re.sub(r"\d+\s+(day|month|hour)s?\s+left|\b(enter|view) (now|giveaway)\b", "", text, flags=re.I).strip()
-        title = text if len(text) >= 6 else (html.unescape(alt.group(1)) if alt else "")
-        got["title"] = got["title"] or title[:90]
-    return [g for g in out.values() if g["title"]]
+def parse_gleam_links(page):
+    """Cards that link to a gleam.io entry page: take the heading and picture just before each link."""
+    out, last = {}, 0
+    for m in re.finditer(r'<a[^>]+href=["\'](https://(?:www\.)?gleam\.io/(?!giveaways/?["\'])[^"\']+)["\']', page):
+        url = html.unescape(m.group(1))
+        card = page[max(last, m.start() - 2500):m.start()]
+        last = m.end()
+        heads = re.findall(r"<h[2-4][^>]*>([\s\S]*?)</h[2-4]>", card)
+        title = strip_html(heads[-1]) if heads else ""
+        if len(title) < 6 or url in out:
+            continue
+        pictures = re.findall(r"<img\b[^>]*>", card)
+        value = re.findall(r"\$(\d[\d,]*(?:\.\d\d)?)", strip_html(card))
+        out[url] = {"url": url, "title": title[:90], "img": first_image(pictures[-1]) if pictures else None,
+                    "value": money(value[-1]) if value else None}
+    return list(out.values())
+
+
+def coupon_name(title):
+    """The item the code is for, without price and code chatter."""
+    t = re.sub(r"^\s*\$[\d.,]+\s*(ac\b\s*)?(amazon\b\s*)?", "", strip_html(title), flags=re.I)
+    t = re.split(r"\s+(?:w/|with)\s+(?:promo|coupon)?\s*code\b", t, maxsplit=1, flags=re.I)[0]
+    return clean_name(t) or plain_title(title)
+
+
+def instore_name(title):
+    return plain_title(re.sub(r"^\W*free\s+", "", strip_html(title), flags=re.I))
