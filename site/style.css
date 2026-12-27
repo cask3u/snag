@@ -50,7 +50,7 @@ dialog a{color:var(--accent)}
 #menus select,#menus button{flex:1 1 0;min-width:0;height:38px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 8px;font-size:13px}
 #menus .active{border-color:var(--accent);color:var(--accent);font-weight:700}
 #segments{margin-bottom:2px}
-.item{display:flex;gap:12px}
+.top{display:flex;gap:12px}
 .body{flex:1;min-width:0}
 .pic{flex:none;width:84px;height:84px;border-radius:10px;object-fit:contain;background:#fff}
 .icon{flex:none;width:40px;height:40px;display:grid;place-items:center;background:none;border:1px solid var(--line);border-radius:9px;color:var(--dim)}

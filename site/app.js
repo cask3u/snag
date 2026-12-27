@@ -165,14 +165,15 @@ function card(i) {
       save("hidden", hidden); save("saved", kept); render();
     }),
     go);
-  body.append(actions);
-  box.append(body);
+  const top = el("div", "top");
+  top.append(body);
+  box.append(top, actions);
 
   if (i.img && /^https:\/\//.test(i.img)) {
     const img = el("img", "pic");
     Object.assign(img, { src: i.img, alt: "", loading: "lazy", referrerPolicy: "no-referrer" });
     img.onerror = () => img.remove();
-    box.append(img);
+    top.append(img);
   }
   return box;
 }
@@ -193,7 +194,7 @@ function openCategories() {
   state.cats[tab] ||= {};
   const picks = state.cats[tab];
   const names = [...new Set(data.items.filter((i) => i.tab === tab).map((i) => i.category))].sort();
-  openSheet("Categories", (draw) => [el("p", "", "\"Only\" shows just those. \"Hide\" removes them. Pick as many as you like."),
+  openSheet("Genres", (draw) => [el("p", "", "\"Only\" shows just those. \"Hide\" removes them. Pick as many as you like."),
     ...names.map((name) => {
       const row = el("div", "option");
       row.append(el("span", "", name));
@@ -240,8 +241,8 @@ function renderMenus() {
   const catCount = Object.keys(current).filter((c) => data.items.some((i) => i.tab === tab && i.category === c)).length;
   const onCount = FILTERS[tab].filter(([key]) => state.on[tab + key]).length;
   const nodes = [menu("Sort", SORTS[tab], state.sort[tab] || "new", (v) => { state.sort[tab] = v; })];
-  if (tab === "deal") nodes.push(menu("Discount", [40, 50, 60, 70, 80, 90].map((n) => [String(n), n + "%+ off"]), String(state.min), (v) => { state.min = Number(v); }));
-  if (tab !== "instore") nodes.push(button(catCount ? "active" : "", "Categories" + (catCount ? ` (${catCount})` : ""), openCategories));
+  if (tab === "deal") nodes.push(menu("Discount", [40, 50, 60, 70, 80, 90].map((n) => [String(n), n + "%+"]), String(state.min), (v) => { state.min = Number(v); }));
+  if (tab !== "instore") nodes.push(button(catCount ? "active" : "", "Genres" + (catCount ? ` (${catCount})` : ""), openCategories));
   nodes.push(button(onCount ? "active" : "", "Filters" + (onCount ? ` (${onCount})` : ""), openFilters));
   box.replaceChildren(...nodes);
 }
