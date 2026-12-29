@@ -60,8 +60,30 @@ def fetch(url):
     return download(url)
 
 
+def repair(raw):
+    """Keep only the posts, each parsed on its own, so one bad character doesn't lose the whole feed."""
+    text = raw.decode("utf-8", "replace")
+    head = re.search(r"<(rss|feed|rdf:RDF)\b[^>]*>", text)
+    spaces = " ".join(re.findall(r'xmlns(?::\w+)?="[^"]*"', head.group(0))) if head else ""
+    good = []
+    for block in re.findall(r"<(?:item|entry)\b[\s\S]*?</(?:item|entry)>", text):
+        block = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#)", "&amp;", block)
+        block = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", block)
+        try:
+            ET.fromstring(f"<x {spaces}>{block}</x>")
+            good.append(block)
+        except ET.ParseError:
+            pass
+    if not good:
+        raise ET.ParseError("no readable posts (not a feed?)")
+    return f"<x {spaces}>{''.join(good)}</x>"
+
+
 def feed_items(raw):
-    root = ET.fromstring(raw.lstrip())
+    try:
+        root = ET.fromstring(raw.lstrip())
+    except ET.ParseError:
+        root = ET.fromstring(repair(raw))
     for node in root.iter():
         tag = node.tag.split("}")[-1]
         if tag not in ("item", "entry"):
@@ -173,10 +195,27 @@ def giveaway_details(item, summary, trusted):
     return item
 
 
-def from_rss(src, trusted, known):
+def read_feed(src):
+    """The first of a source's addresses that gives a readable feed."""
+    problem = None
+    for url in src.get("urls") or [src["url"]]:
+        try:
+            posts = list(feed_items(fetch(url)))
+            if posts:
+                return posts
+            problem = RuntimeError("feed is empty")
+        except Exception as e:
+            problem = e
+    raise problem
+
+
+def from_rss(src, trusted, known, stats=None):
+    posts = read_feed(src)
+    if stats is not None:
+        stats["posts"] = len(posts)
     out = []
     lookups = 0
-    for entry in feed_items(fetch(src["url"])):
+    for entry in posts:
         title, body, link = entry["title"], entry["body"], entry["link"]
         if not rules.safe_link(link):
             continue
@@ -245,6 +284,13 @@ def from_rss(src, trusted, known):
             out.append(make("deal", name, link, src["name"], needs=rules.find_requirements(title + " " + plain[:900]),
                             category=rules.find_category(name, " ".join(entry["tags"])),
                             flags=rules.condition_flags(title), code=code, img=entry["img"], **deal, **common))
+    if src.get("region"):
+        for item in out:
+            item["region"] = src["region"]
+            item.setdefault("flags", []).append(src["region"] + " site")
+            # Their "$" isn't US dollars.
+            item.pop("value", None)
+        out = [i for i in out if i["tab"] != "instore" and (i["tab"] != "deal" or src["region"] != "Australia")]
     return out
 
 
@@ -416,8 +462,12 @@ def main():
     known = {i["id"]: i for i in previous["items"]}
     trusted = cfg["trusted_sponsor_domains"]
 
-    jobs = [(f"{s['name']} ({s['kind']}) {urlparse(s['url']).query or urlparse(s['url']).path}",
-             lambda s=s: from_rss(s, trusted, known)) for s in cfg["rss"] if s.get("on", True)]
+    stats = {}
+    jobs = []
+    for s in cfg["rss"]:
+        if s.get("on", True):
+            label = f"{s['name']} ({s['kind']})"
+            jobs.append((label, lambda s=s, label=label: from_rss(s, trusted, known, stats.setdefault(label, {}))))
     if cfg.get("gamerpower"):
         jobs.append(("GamerPower", from_gamerpower))
     if cfg.get("cheapshark"):
@@ -435,12 +485,14 @@ def main():
         try:
             got = job()
             fresh += got
-            report.append({"name": label, "ok": True, "count": len(got)})
+            report.append({"name": label, "ok": True, "count": len(got), **stats.get(label, {})})
         except Exception as e:  # one broken source must not stop the rest
             report.append({"name": label, "ok": False, "error": f"{type(e).__name__}: {e}"[:160]})
         print(report[-1], flush=True)
 
-    items = merge(previous["items"], fresh)
+    stores = {x["brand"] + " store" for x in cfg["shopify"]}
+    kept = [i for i in previous["items"] if not i["source"].endswith(" store") or i["source"] in stores]
+    items = merge(kept, fresh)
     for item in items:
         if "gleam.io" in item["url"] and item["tab"] == "giveaway" and "Gleam" not in item.get("flags", []):
             item.setdefault("flags", []).append("Gleam")

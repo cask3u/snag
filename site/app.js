@@ -12,13 +12,14 @@ const FILTERS = {
     ["coupon", "Has a coupon code", (i) => i.code],
     ["open", "No code or membership", (i) => !i.code && !i.needs.length],
     ["firm", "No estimated prices", (i) => !i.basis.startsWith("estimated")],
-    ["noStore", "Hide brand-store sales", (i) => !i.source.endsWith(" store")],
+    ["abroad", "Include Canada sites", null],
   ],
   free: [
     ["full", "Totally free only", (i) => i.freeType === "free"],
     ["shipping", "Just pay shipping only", (i) => i.freeType === "shipping"],
     ["cashback", "Free after cashback only", (i) => i.freeType === "cashback"],
     ["open", "No sign-up or app", (i) => !i.needs.length],
+    ["abroad", "Include UK and Canada sites", null],
   ],
   giveaway: [
     ["legit", "Verified sponsor", (i) => i.verified],
@@ -89,7 +90,8 @@ function tabItems() {
   const tab = state.tab;
   let items = shown().filter((i) => i.tab === tab);
   if (tab === "deal") items = items.filter((i) => i.percent >= state.min);
-  for (const [key, , test] of FILTERS[tab]) if (state.on[tab + key]) items = items.filter(test);
+  for (const [key, , test] of FILTERS[tab]) if (test && state.on[tab + key]) items = items.filter(test);
+  if (!state.on[tab + "abroad"]) items = items.filter((i) => !i.region);
   const picks = Object.entries(state.cats[tab] || {});
   const only = picks.filter(([, v]) => v === "only").map(([k]) => k);
   const no = new Set(picks.filter(([, v]) => v === "no").map(([k]) => k));

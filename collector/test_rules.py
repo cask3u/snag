@@ -130,6 +130,12 @@ class Sources(unittest.TestCase):
         self.assertEqual(got[0]["img"], "https://a.example/l.jpg?width=240")
 
 
+class BrokenFeeds(unittest.TestCase):
+    def test_bad_character(self):
+        raw = b"<rss><channel></wrong><item><title>Tea & Cake</title><link>https://a.example/1</link></item></channel></rss>"
+        self.assertEqual([p["title"] for p in collect.feed_items(raw)], ["Tea & Cake"])
+
+
 class Merge(unittest.TestCase):
     def test_first_seen_kept_and_stale_dropped(self):
         now = datetime.now(timezone.utc)

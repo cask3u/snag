@@ -174,82 +174,339 @@
       "kind": "coupons",
       "on": true,
       "url": "https://slickdeals.net/newsearch.php?q=promo+code&searcharea=deals&searchin=first&rss=1"
+    },
+    {
+      "name": "Southern Savers",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.southernsavers.com/feed/",
+        "https://www.southernsavers.com/feed",
+        "https://www.southernsavers.com/rss.xml",
+        "https://www.southernsavers.com/rss"
+      ]
+    },
+    {
+      "name": "Deal Seeking Mom",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://dealseekingmom.com/feed/",
+        "https://dealseekingmom.com/feed",
+        "https://dealseekingmom.com/rss.xml",
+        "https://dealseekingmom.com/rss"
+      ]
+    },
+    {
+      "name": "DansDeals",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.dansdeals.com/feed/",
+        "https://www.dansdeals.com/feed",
+        "https://www.dansdeals.com/rss.xml",
+        "https://www.dansdeals.com/rss"
+      ]
+    },
+    {
+      "name": "TechBargains",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.techbargains.com/rss.xml",
+        "https://www.techbargains.com/rss",
+        "https://www.techbargains.com/feed/"
+      ]
+    },
+    {
+      "name": "GottaDEAL",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.gottadeal.com/feed/",
+        "https://www.gottadeal.com/rss",
+        "https://www.gottadeal.com/rss.xml",
+        "https://www.gottadeal.com/rss/deals.xml"
+      ]
+    },
+    {
+      "name": "cDeals",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.cdeals.com/feed/",
+        "https://www.cdeals.com/rss",
+        "https://www.cdeals.com/rss.xml"
+      ]
+    },
+    {
+      "name": "Spoofee",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.spoofee.com/rss",
+        "https://www.spoofee.com/rss.xml",
+        "https://www.spoofee.com/feed/"
+      ]
+    },
+    {
+      "name": "Rather-Be-Shopping",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.rather-be-shopping.com/blog/feed/",
+        "https://www.rather-be-shopping.com/feed/"
+      ]
+    },
+    {
+      "name": "The Krazy Coupon Lady",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://thekrazycouponlady.com/feed/",
+        "https://thekrazycouponlady.com/feed",
+        "https://thekrazycouponlady.com/rss.xml",
+        "https://thekrazycouponlady.com/rss"
+      ]
+    },
+    {
+      "name": "Brad's Deals",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.bradsdeals.com/blog/feed",
+        "https://www.bradsdeals.com/feed",
+        "https://www.bradsdeals.com/rss"
+      ]
+    },
+    {
+      "name": "RetailMeNot",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.retailmenot.com/blog/feed",
+        "https://www.retailmenot.com/feed",
+        "https://www.retailmenot.com/rss"
+      ]
+    },
+    {
+      "name": "Coupon Mom",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.couponmom.com/blog/feed/",
+        "https://www.couponmom.com/feed/"
+      ]
+    },
+    {
+      "name": "Living Rich With Coupons",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.livingrichwithcoupons.com/feed/",
+        "https://www.livingrichwithcoupons.com/feed",
+        "https://www.livingrichwithcoupons.com/rss.xml",
+        "https://www.livingrichwithcoupons.com/rss"
+      ]
+    },
+    {
+      "name": "Kroger Krazy",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.krogerkrazy.com/feed/",
+        "https://www.krogerkrazy.com/feed",
+        "https://www.krogerkrazy.com/rss.xml",
+        "https://www.krogerkrazy.com/rss"
+      ]
+    },
+    {
+      "name": "OzBargain",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://www.ozbargain.com.au/deals/feed",
+        "https://www.ozbargain.com.au/feed"
+      ],
+      "region": "Australia"
+    },
+    {
+      "name": "GG.deals",
+      "kind": "deals",
+      "on": true,
+      "urls": [
+        "https://gg.deals/us/news/feed/",
+        "https://gg.deals/news/feed/",
+        "https://gg.deals/feed/",
+        "https://gg.deals/rss"
+      ]
+    },
+    {
+      "name": "Hey It's Free",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.heyitsfree.net/feed/",
+        "https://www.heyitsfree.net/feed",
+        "https://www.heyitsfree.net/rss.xml",
+        "https://www.heyitsfree.net/rss"
+      ]
+    },
+    {
+      "name": "Freebies 4 Mom",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://freebies4mom.com/feed/",
+        "https://freebies4mom.com/feed",
+        "https://freebies4mom.com/rss.xml",
+        "https://freebies4mom.com/rss"
+      ]
+    },
+    {
+      "name": "Freebie-Depot",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.freebie-depot.com/feed/",
+        "https://www.freebie-depot.com/feed",
+        "https://www.freebie-depot.com/rss.xml",
+        "https://www.freebie-depot.com/rss"
+      ]
+    },
+    {
+      "name": "Latest Free Stuff",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.latestfreestuff.co.uk/feed/",
+        "https://www.latestfreestuff.co.uk/feed",
+        "https://www.latestfreestuff.co.uk/rss.xml",
+        "https://www.latestfreestuff.co.uk/rss"
+      ],
+      "region": "UK"
+    },
+    {
+      "name": "My Free Product Samples",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.myfreeproductsamples.com/feed/",
+        "https://www.myfreeproductsamples.com/feed",
+        "https://www.myfreeproductsamples.com/rss.xml",
+        "https://www.myfreeproductsamples.com/rss"
+      ]
+    },
+    {
+      "name": "Guide2Free",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.guide2free.com/feed/",
+        "https://www.guide2free.com/feed",
+        "https://www.guide2free.com/rss.xml",
+        "https://www.guide2free.com/rss"
+      ]
+    },
+    {
+      "name": "Awesome Freebie",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.awesomefreebie.com/feed/",
+        "https://www.awesomefreebie.com/feed",
+        "https://www.awesomefreebie.com/rss.xml",
+        "https://www.awesomefreebie.com/rss",
+        "https://awesomefreebie.com.au/feed/"
+      ]
+    },
+    {
+      "name": "Canadian Free Stuff",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.canadianfreestuff.com/feed/",
+        "https://www.canadianfreestuff.com/feed",
+        "https://www.canadianfreestuff.com/rss.xml",
+        "https://www.canadianfreestuff.com/rss"
+      ],
+      "region": "Canada"
+    },
+    {
+      "name": "Really Free Samples",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.reallyfreesamples.com/feed/",
+        "https://www.reallyfreesamples.com/feed",
+        "https://www.reallyfreesamples.com/rss.xml",
+        "https://www.reallyfreesamples.com/rss",
+        "https://reallyfreesamples.net/feed/"
+      ]
+    },
+    {
+      "name": "Freebies Central",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.freebiescentral.com/feed/",
+        "https://freebiescentral.ca/feed/"
+      ]
+    },
+    {
+      "name": "Vonbeau",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://www.vonbeau.com/feed/",
+        "https://www.vonbeau.com/feed",
+        "https://www.vonbeau.com/rss.xml",
+        "https://www.vonbeau.com/rss"
+      ]
+    },
+    {
+      "name": "Game Giveaway of the Day",
+      "kind": "freebies",
+      "on": true,
+      "urls": [
+        "https://game.giveawayoftheday.com/feed/",
+        "https://game.giveawayoftheday.com/feed"
+      ]
+    },
+    {
+      "name": "Contestgirl",
+      "kind": "giveaways",
+      "on": true,
+      "urls": [
+        "https://www.contestgirl.com/feed/",
+        "https://www.contestgirl.com/rss",
+        "https://www.contestgirl.com/rss.xml"
+      ]
+    },
+    {
+      "name": "Giveaway Frenzy",
+      "kind": "giveaways",
+      "on": true,
+      "urls": [
+        "https://www.giveawayfrenzy.com/feed/",
+        "https://www.giveawayfrenzy.com/feed",
+        "https://www.giveawayfrenzy.com/rss.xml",
+        "https://www.giveawayfrenzy.com/rss"
+      ]
+    },
+    {
+      "name": "Dragon Blogger",
+      "kind": "giveaways",
+      "on": true,
+      "urls": [
+        "https://www.dragonblogger.com/category/giveaways/feed/",
+        "https://www.dragonblogger.com/feed/"
+      ]
     }
   ],
   "gamerpower": true,
   "cheapshark": true,
-  "shopify": [
-    {
-      "brand": "Allbirds",
-      "domain": "www.allbirds.com",
-      "category": "Shoes"
-    },
-    {
-      "brand": "Taylor Stitch",
-      "domain": "www.taylorstitch.com",
-      "category": "Clothing"
-    },
-    {
-      "brand": "True Classic",
-      "domain": "www.trueclassictees.com",
-      "category": "Clothing"
-    },
-    {
-      "brand": "Steve Madden",
-      "domain": "www.stevemadden.com",
-      "category": "Shoes"
-    },
-    {
-      "brand": "Rothy's",
-      "domain": "rothys.com",
-      "category": "Shoes"
-    },
-    {
-      "brand": "ColourPop",
-      "domain": "colourpop.com",
-      "category": "Beauty"
-    },
-    {
-      "brand": "Brooklinen",
-      "domain": "www.brooklinen.com",
-      "category": "Home"
-    },
-    {
-      "brand": "Our Place",
-      "domain": "fromourplace.com",
-      "category": "Home"
-    },
-    {
-      "brand": "Chubbies",
-      "domain": "www.chubbies.com",
-      "category": "Clothing"
-    },
-    {
-      "brand": "Tentree",
-      "domain": "www.tentree.com",
-      "category": "Clothing"
-    },
-    {
-      "brand": "Cotopaxi",
-      "domain": "www.cotopaxi.com",
-      "category": "Outdoors"
-    },
-    {
-      "brand": "Ugreen",
-      "domain": "us.ugreen.com",
-      "category": "Tech"
-    },
-    {
-      "brand": "MVMT",
-      "domain": "www.mvmt.com",
-      "category": "Accessories"
-    },
-    {
-      "brand": "Ridge",
-      "domain": "ridge.com",
-      "category": "Accessories"
-    }
-  ],
+  "shopify": [],
   "trusted_sponsor_domains": [
     "pepsi.com",
     "coca-cola.com",
