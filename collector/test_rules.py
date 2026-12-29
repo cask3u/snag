@@ -39,7 +39,7 @@ class Freebies(unittest.TestCase):
     def test_not_free(self):
         for title in ["FREE Donut at Dunkin", "Lamp $10 + free shipping", "Free gift with purchase",
                       "Win a TV Sweepstakes - free to enter", "Free Robux", "Charger $9 + Free Shipping w/ Prime or on $35+",
-                      "BPA-Free Bottle", "Tide PODS Free & Gentle", "Free Ornament at Michael's", "Select Walmart Stores: Free Cereal"]:
+                      "BPA-Free Bottle", "60% Off Canvas + Free Print", "Tide PODS Free & Gentle", "Free Ornament at Michael's", "Select Walmart Stores: Free Cereal"]:
             self.assertIsNone(rules.parse_freebie(title, ""), title)
 
 

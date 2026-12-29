@@ -214,7 +214,7 @@ def parse_freebie(title, body):
     """Return the kind of free (free / shipping / cashback), or None if it is not really free online."""
     head = strip_html(title)
     text = head + ". " + strip_html(body)[:700]
-    if needs_visit(title) or IN_STORE.search(text) or SCAM.search(text) or NOT_A_FREEBIE.search(head):
+    if re.search(r"(?i)\d+% off|guest pass|\bapply to try\b|\bfries\b|\bsandwich", head) or needs_visit(title) or IN_STORE.search(text) or SCAM.search(text) or NOT_A_FREEBIE.search(head):
         return None
     # Ignore "free shipping", "BPA-free" and so on before looking for the word "free".
     head = re.sub(r"[\w]+-free\b|\bfree\s+([\w-]+\s+)?(shipping|delivery|returns|s&h|s/h|store pickup|pickup)\b",
