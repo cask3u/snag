@@ -264,6 +264,11 @@ def from_rss(src, trusted, known, stats=None):
                             needs=["Go in person"], ends=rules.parse_end(text, NOW), **common))
             continue
 
+        if src.get("all_free") and recent:
+            out.append(make("free", name, link, src["name"], freeType="free", flags=[], category="Games",
+                            needs=["Install their downloader"], img=entry["img"], **common))
+            continue
+
         free = rules.parse_freebie(title, body)
         free_name = rules.clean_free_name(title) if free else None
         posted = common["posted"]
@@ -284,6 +289,12 @@ def from_rss(src, trusted, known, stats=None):
             out.append(make("deal", name, link, src["name"], needs=rules.find_requirements(title + " " + plain[:900]),
                             category=rules.find_category(name, " ".join(entry["tags"])),
                             flags=rules.condition_flags(title), code=code, img=entry["img"], **deal, **common))
+    if src.get("store_only"):
+        # Grocery deals you have to go in for belong under In-person.
+        for item in out:
+            if item["tab"] == "deal":
+                item["tab"] = "instore"
+                item["needs"] = ["Go in person"] + item["needs"]
     if src.get("region"):
         for item in out:
             item["region"] = src["region"]

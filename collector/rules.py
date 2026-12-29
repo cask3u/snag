@@ -214,7 +214,7 @@ def parse_freebie(title, body):
     """Return the kind of free (free / shipping / cashback), or None if it is not really free online."""
     head = strip_html(title)
     text = head + ". " + strip_html(body)[:700]
-    if IN_STORE.search(text) or SCAM.search(text) or NOT_A_FREEBIE.search(head):
+    if needs_visit(title) or IN_STORE.search(text) or SCAM.search(text) or NOT_A_FREEBIE.search(head):
         return None
     # Ignore "free shipping", "BPA-free" and so on before looking for the word "free".
     head = re.sub(r"[\w]+-free\b|\bfree\s+([\w-]+\s+)?(shipping|delivery|returns|s&h|s/h|store pickup|pickup)\b",
@@ -347,7 +347,9 @@ def parse_instore(title, body):
                  r"after (ibotta|rakuten|fetch|cash ?back|rebate)|just pay|with (a |any )?purchase|w/ purchase|sweeps\w*|giveaway|win|by mail|online only|months?|app download)\b",
                  head, re.I):
         return False
-    return bool(IN_STORE.search(text) or (STORES.search(head) and
+    if re.search(r"(?i)\bb\dg\d\b|rebate|\$\d", head):
+        return False
+    return bool(needs_visit(title) or IN_STORE.search(text) or (STORES.search(head) and
                 re.search(r"\b(today|event|in[- ]store|workshop|sample|at |on (january|february|march|april|may|june|july|"
                           r"august|september|october|november|december))", text, re.I)))
 
@@ -420,8 +422,21 @@ def coupon_name(title):
     """The item the code is for, without price and code chatter."""
     t = re.sub(r"^\s*\$[\d.,]+\s*(ac\b\s*)?(amazon\b\s*)?", "", strip_html(title), flags=re.I)
     t = re.split(r"\s+(?:w/|with)\s+(?:promo|coupon)?\s*code\b", t, maxsplit=1, flags=re.I)[0]
-    return clean_name(t) or plain_title(title)
+    name = clean_name(t)
+    # A cut-off name is worse than a long one.
+    if len(name) < 12 or re.search(r"(?i)\b(for|this|an?|the|with|save)$", name):
+        return plain_title(title)
+    return name
 
 
 def instore_name(title):
     return plain_title(re.sub(r"^\W*free\s+", "", strip_html(title), flags=re.I))
+
+
+def needs_visit(title):
+    """Birthday treats and "X at Store" offers are picked up in person, not ordered online."""
+    head = strip_html(title)
+    if re.search(r"(?i)cash ?back|rebate|ibotta|just pay|by mail|online", head):
+        return False
+    return bool(re.search(r"(?i)\bbirthday\b|welcome gift", head) or
+                re.search(r"\bat (?!Amazon|Home\b|Sugar)[A-Z]", head))

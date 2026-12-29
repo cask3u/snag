@@ -86,12 +86,6 @@
       "url": "https://sweetiessweeps.com/feed/"
     },
     {
-      "name": "Sweepstakes Lovers",
-      "kind": "giveaways",
-      "on": true,
-      "url": "https://www.sweepstakeslovers.com/feed/"
-    },
-    {
       "name": "Freebie Shark",
       "kind": "giveaways",
       "on": true,
@@ -219,27 +213,6 @@
       ]
     },
     {
-      "name": "GottaDEAL",
-      "kind": "deals",
-      "on": true,
-      "urls": [
-        "https://www.gottadeal.com/feed/",
-        "https://www.gottadeal.com/rss",
-        "https://www.gottadeal.com/rss.xml",
-        "https://www.gottadeal.com/rss/deals.xml"
-      ]
-    },
-    {
-      "name": "cDeals",
-      "kind": "deals",
-      "on": true,
-      "urls": [
-        "https://www.cdeals.com/feed/",
-        "https://www.cdeals.com/rss",
-        "https://www.cdeals.com/rss.xml"
-      ]
-    },
-    {
       "name": "Spoofee",
       "kind": "deals",
       "on": true,
@@ -267,16 +240,6 @@
         "https://thekrazycouponlady.com/feed",
         "https://thekrazycouponlady.com/rss.xml",
         "https://thekrazycouponlady.com/rss"
-      ]
-    },
-    {
-      "name": "Brad's Deals",
-      "kind": "deals",
-      "on": true,
-      "urls": [
-        "https://www.bradsdeals.com/blog/feed",
-        "https://www.bradsdeals.com/feed",
-        "https://www.bradsdeals.com/rss"
       ]
     },
     {
@@ -318,7 +281,8 @@
         "https://www.krogerkrazy.com/feed",
         "https://www.krogerkrazy.com/rss.xml",
         "https://www.krogerkrazy.com/rss"
-      ]
+      ],
+      "store_only": true
     },
     {
       "name": "OzBargain",
@@ -445,15 +409,6 @@
       ]
     },
     {
-      "name": "Freebies Central",
-      "kind": "freebies",
-      "on": true,
-      "urls": [
-        "https://www.freebiescentral.com/feed/",
-        "https://freebiescentral.ca/feed/"
-      ]
-    },
-    {
       "name": "Vonbeau",
       "kind": "freebies",
       "on": true,
@@ -471,28 +426,8 @@
       "urls": [
         "https://game.giveawayoftheday.com/feed/",
         "https://game.giveawayoftheday.com/feed"
-      ]
-    },
-    {
-      "name": "Contestgirl",
-      "kind": "giveaways",
-      "on": true,
-      "urls": [
-        "https://www.contestgirl.com/feed/",
-        "https://www.contestgirl.com/rss",
-        "https://www.contestgirl.com/rss.xml"
-      ]
-    },
-    {
-      "name": "Giveaway Frenzy",
-      "kind": "giveaways",
-      "on": true,
-      "urls": [
-        "https://www.giveawayfrenzy.com/feed/",
-        "https://www.giveawayfrenzy.com/feed",
-        "https://www.giveawayfrenzy.com/rss.xml",
-        "https://www.giveawayfrenzy.com/rss"
-      ]
+      ],
+      "all_free": true
     },
     {
       "name": "Dragon Blogger",

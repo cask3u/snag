@@ -331,9 +331,30 @@ function render() {
   $("more").hidden = true;
   if (tab === "search") return renderSearch(list);
   const items = tabItems();
+  if (tab === "free") list.append(button("chip pill", "Sample programs and other sites", showPrograms));
   list.append(...items.slice(0, limit).map(card));
   if (!items.length) list.append(el("p", "empty", data.items.length ? "Nothing matches these filters." : "No items yet. The first collection run hasn't finished."));
   $("more").hidden = items.length <= limit;
+}
+
+// Places the app can't pull from: sign-up programs have no list to read, the rest wouldn't serve the app.
+const PROGRAMS = [["Home Tester Club", "https://www.hometesterclub.com"], ["Influenster", "https://www.influenster.com"],
+  ["BzzAgent", "https://www.bzzagent.com"], ["SampleSource", "https://www.samplesource.com"], ["PINCHme", "https://www.pinchme.com"]];
+const UNREAD = [["Hip2Save", "https://hip2save.com"], ["GottaDEAL", "https://www.gottadeal.com"], ["cDeals", "https://www.cdeals.com"],
+  ["Brad's Deals", "https://www.bradsdeals.com"], ["Contestgirl", "https://www.contestgirl.com"],
+  ["Giveaway Frenzy", "https://www.giveawayfrenzy.com"], ["Sweepstakes Lovers", "https://www.sweepstakeslovers.com"]];
+const linkRow = (links) => { const row = el("div", "outside"); row.append(...links.map(([label, href]) => outLink("", label, href))); return row; };
+
+function showPrograms() {
+  const sheet = $("sheet");
+  sheet.replaceChildren(button("link", "Close", () => sheet.close()),
+    el("h2", "", "Free sample programs"),
+    el("p", "", "Make an account once and they pick who gets samples. Use your freebie email. Nothing is guaranteed."),
+    linkRow(PROGRAMS),
+    el("h2", "", "Check these yourself"),
+    el("p", "", "Snag can't pull from these."),
+    linkRow(UNREAD));
+  sheet.showModal();
 }
 
 function showSources() {

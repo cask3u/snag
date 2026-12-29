@@ -136,6 +136,15 @@ class BrokenFeeds(unittest.TestCase):
         self.assertEqual([p["title"] for p in collect.feed_items(raw)], ["Tea & Cake"])
 
 
+class InPersonOnly(unittest.TestCase):
+    def test_store_and_birthday(self):
+        for title in ["FREE Cookie at Great American Cookies", "FREE Birthday Frozen Custard Shake"]:
+            self.assertIsNone(rules.parse_freebie(title, ""), title)
+            self.assertTrue(rules.parse_instore(title, ""), title)
+        self.assertEqual(rules.parse_freebie("FREE Snack at Walmart after cash back", ""), "cashback")
+        self.assertFalse(rules.parse_instore("MCoBeauty is B1G1 FREE at Kroger", ""))
+
+
 class Merge(unittest.TestCase):
     def test_first_seen_kept_and_stale_dropped(self):
         now = datetime.now(timezone.utc)
